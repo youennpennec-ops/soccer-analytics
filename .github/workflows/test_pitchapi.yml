@@ -1,0 +1,42 @@
+name: PitchAPI - Validation V0.1.0
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-pitchapi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test PitchAPI
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+        run: python scripts/test_pitchapi.py
+
+      - name: Display test summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("pitchapi_report.json")
+          if p.exists():
+              report = json.loads(p.read_text())
+              print("Requests:", report["requests_attempted"])
+              for item in report["results"]:
+                  print(item["endpoint"], item.get("http", item.get("error")))
+          else:
+              print("No report generated")
+          PY
