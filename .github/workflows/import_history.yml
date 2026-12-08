@@ -1,0 +1,23 @@
+name: Soccer Analytics - Historique
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate history import
+        env:
+          PITCHAPI_KEY: ${{ secrets.PITCHAPI_KEY }}
+        run: |
+          python scripts/import_games.py
+          python scripts/import_history.py
+      - name: Cleanup
+        if: always()
+        run: rm -f data/history.json
