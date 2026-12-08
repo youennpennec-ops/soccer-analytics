@@ -38,7 +38,7 @@ def normalize(m, competition):
     date, time = m.get("date"), m.get("time_utc")
     if not isinstance(date,str) or not isinstance(time,str):
         raise ValueError("Missing UTC date or time")
-    dt = datetime.fromisoformat((date+"T"+time).replace("Z","+00:00"))
+    dt = datetime.fromisoformat((time if "T" in time else date+"T"+time).replace("Z","+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     dt = dt.astimezone(timezone.utc)
