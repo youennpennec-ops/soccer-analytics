@@ -2,9 +2,11 @@ name: Soccer Analytics - Import calendrier
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '15 10 * * *'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: calendar-validation
@@ -41,6 +43,11 @@ jobs:
           print('Matches with both logos:', sum(bool(g['home']['logo'] and g['away']['logo']) for g in games))
           print('Matches with score:', sum(g['score'] is not None for g in games))
           PY
-      - name: Remove temporary provider data
-        if: always()
-        run: rm -f data/games.json data/games.tmp
+      - name: Publish calendar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/games.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update Champions League calendar"
+          git push
