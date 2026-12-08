@@ -31,6 +31,20 @@ def main():
     for match_id, envelope in out.items():
         payload=envelope.get("data") if isinstance(envelope,dict) else None
         print("SCHEMA",match_id,json.dumps(schema(payload),ensure_ascii=False))
-    Path("data/lineups.local.json").write_text(json.dumps(out,ensure_ascii=False),encoding="utf-8")
+    matches={}
+    for match_id,envelope in out.items():
+        d=envelope.get("data")
+        if not isinstance(d,dict): continue
+        sides={}
+        for side in ("home","away"):
+            a=d.get(side)
+            if not isinstance(a,dict): continue
+            b={k:a.get(k) for k in ("formation","confirmed","lineup_type")}
+            b["coach"]={"name":(a.get("coach") or {}).get("name")}
+            for group in ("starters","subs"):
+                b[group]=[{k:p.get(k) for k in ("player_id","name","shirt_number","is_captain","pitch_x","pitch_y","position_id")} for p in (a.get(group) or []) if isinstance(p,dict)]
+            sides[side]=b
+        if sides: matches[match_id]=sides
+    Path("data/lineups.local.json").write_text(json.dumps({"updated_at":now.isoformat(),"matches":matches},ensure_ascii=False),encoding="utf-8")
     print("Requested:",len(selected),"Responses:",len(out))
 if __name__=="__main__": main()
