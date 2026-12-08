@@ -1,8 +1,13 @@
 name: Soccer Analytics - Compositions
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publier les compositions (droits PitchAPI vérifiés)'
+        type: boolean
+        default: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   lineups:
     runs-on: ubuntu-latest
@@ -17,6 +22,15 @@ jobs:
         run: |
           python scripts/import_games.py
           python scripts/import_lineups.py
+      - name: Publish lineups
+        if: inputs.publish == true
+        run: |
+          cp data/lineups.local.json data/lineups.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/lineups.json
+          git diff --cached --quiet || git commit -m "Update match lineups"
+          git push
       - name: Cleanup
         if: always()
         run: rm -f data/lineups.local.json
