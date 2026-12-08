@@ -1,6 +1,6 @@
 """Import calendar locally. Do not publish provider data without permission."""
 import json, os, re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
@@ -35,16 +35,18 @@ def team(m, side):
     return {"id": t.get("id"), "name": name, "logo": logo if isinstance(logo,str) and logo.startswith("https://") else None}
 
 def normalize(m, competition):
-    kickoff = pick(m, "kickoff", "kickoff_at", "start_time", "startTime", "date", "datetime", "utc_date", "scheduled_at", "time")
-    if not isinstance(kickoff,str):
-        raise ValueError("Missing kickoff")
-    dt = datetime.fromisoformat(kickoff.replace("Z","+00:00"))
+    date, time = m.get("date"), m.get("time_utc")
+    if not isinstance(date,str) or not isinstance(time,str):
+        raise ValueError("Missing UTC date or time")
+    dt = datetime.fromisoformat((date+"T"+time).replace("Z","+00:00"))
     if dt.tzinfo is None:
-        raise ValueError("Kickoff lacks timezone")
+        dt = dt.replace(tzinfo=timezone.utc)
+    dt = dt.astimezone(timezone.utc)
     status = m.get("status")
     if not isinstance(status,str):
         raise ValueError("Missing status")
-    score = m.get("score")
+    h, a = m.get("score_home"), m.get("score_away")
+    score = f"{h} - {a}" if type(h) is int and type(a) is int else m.get("score")
     if isinstance(score,dict):
         h = pick(score,"home","home_score","homeScore")
         a = pick(score,"away","away_score","awayScore")
