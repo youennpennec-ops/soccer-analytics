@@ -1,0 +1,82 @@
+"""Import calendar locally. Do not publish provider data without permission."""
+import json, os, re
+from datetime import datetime
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+
+COMPETITIONS = {"ucl": {"id": "l_0bfbkO", "season": "2026/2027"}}
+
+def records(obj):
+    if isinstance(obj, dict):
+        if str(obj.get("id", "")).startswith("m_"):
+            yield obj
+        else:
+            for v in obj.values():
+                yield from records(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from records(v)
+
+def pick(obj, *keys):
+    for k in keys:
+        if obj.get(k) is not None:
+            return obj[k]
+    return None
+
+def team(m, side):
+    t = pick(m, side, side+"_team", side+"Team")
+    if not isinstance(t, dict):
+        raise ValueError("Missing team object: "+side)
+    name = pick(t, "name", "short_name", "shortName")
+    if not isinstance(name, str) or not name:
+        raise ValueError("Missing team name")
+    logo = pick(t, "image", "logo", "image_url", "logo_url")
+    return {"id": t.get("id"), "name": name, "logo": logo if isinstance(logo,str) and logo.startswith("https://") else None}
+
+def normalize(m, competition):
+    kickoff = pick(m, "kickoff", "kickoff_at", "start_time", "startTime", "date", "datetime", "utc_date", "scheduled_at", "time")
+    if not isinstance(kickoff,str):
+        raise ValueError("Missing kickoff")
+    dt = datetime.fromisoformat(kickoff.replace("Z","+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError("Kickoff lacks timezone")
+    status = m.get("status")
+    if not isinstance(status,str):
+        raise ValueError("Missing status")
+    score = m.get("score")
+    if isinstance(score,dict):
+        h = pick(score,"home","home_score","homeScore")
+        a = pick(score,"away","away_score","awayScore")
+        score = f"{h} - {a}" if type(h) is int and type(a) is int else None
+    elif not isinstance(score,str):
+        score = None
+    return {"id":m["id"],"competition":competition,"kickoff":dt.isoformat(),"status":status,"home":team(m,"home"),"away":team(m,"away"),"score":score}
+
+def main():
+    key=os.environ["PITCHAPI_KEY"]
+    if not key: raise SystemExit("Missing API key")
+    games={}
+    for code,c in COMPETITIONS.items():
+        url="https://api.pitchapi.dev/v1/leagues/"+c["id"]+"/matches?"+urlencode({"season":c["season"],"status":"all"})
+        with urlopen(Request(url,headers={"X-API-KEY":key,"Accept":"application/json"}),timeout=45) as r:
+            raw=json.load(r)
+        matches=list(records(raw))
+        if not matches: raise SystemExit("No match records found")
+        # Only field names and counts are logged; no raw provider data.
+        print("Match schema:", sorted(matches[0].keys()))
+        for field in ("home","away","home_team","away_team","homeTeam","awayTeam","score"):
+            if isinstance(matches[0].get(field),dict):
+                print(field,"fields:",sorted(matches[0][field].keys()))
+        for m in matches:
+            g=normalize(m,code)
+            games[g["id"]]=g
+    out=Path("data/games.json")
+    out.parent.mkdir(exist_ok=True)
+    tmp=out.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"games":sorted(games.values(),key=lambda g:g["kickoff"])},ensure_ascii=False),encoding="utf-8")
+    tmp.replace(out)
+    print("Validated calendar records:",len(games))
+
+if __name__=="__main__":
+    main()
