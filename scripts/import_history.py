@@ -8,6 +8,7 @@ from import_games import records, normalize
 KEY=os.environ["PITCHAPI_KEY"]
 BASE="https://api.pitchapi.dev"
 SEASON="2026/2027"
+CALENDAR_SEASON="2026"
 
 def get(path):
     time.sleep(.15)
@@ -33,13 +34,13 @@ def main():
     covered={}
     skipped=[]
     for lid,l in catalog.items():
-        seasons=l.get("seasons",[])
-        # Restrict to the same split-year season; calendar-year leagues need a separate policy.
-        if SEASON not in seasons:
+        seasons={str(s) for s in l.get("seasons",[])}
+        selected=SEASON if SEASON in seasons else CALENDAR_SEASON if CALENDAR_SEASON in seasons else None
+        if selected is None:
             skipped.append({"id":lid,"reason":"season_not_listed"})
             continue
         try:
-            raw=get("/v1/leagues/"+lid+"/matches?"+urlencode({"season":SEASON,"status":"played"}))
+            raw=get("/v1/leagues/"+lid+"/matches?"+urlencode({"season":selected,"status":"played"}))
         except HTTPError as e:
             if e.code not in (403,404): raise
             skipped.append({"id":lid,"reason":str(e.code)})
@@ -49,15 +50,21 @@ def main():
             if m.get("status")!="finished": continue
             if not any((m.get(s+"_team") or {}).get("id") in clubs for s in ("home","away")): continue
             g=normalize(m,lid)
+            g["season"]=selected
             if g["score"] is None: continue
             games[g["id"]]=g
             count+=1
-        if count: covered[lid]={"name":l.get("name",lid),"matches":count}
+        if count: covered[lid]={"name":l.get("name",lid),"matches":count,"season":selected}
     if not games: raise ValueError("No history records; inspect season schema")
-    out={"season":SEASON,"games":sorted(games.values(),key=lambda g:g["kickoff"]),"competitions":covered,"skipped":skipped}
+    out={"season":SEASON,"calendar_season":CALENDAR_SEASON,"games":sorted(games.values(),key=lambda g:g["kickoff"]),"competitions":covered,"skipped":skipped}
     Path("data/history.json").write_text(json.dumps(out,ensure_ascii=False),encoding="utf-8")
     print("Clubs:",len(clubs),"Catalog:",len(catalog),"Competitions with matches:",len(covered),"Unique matches:",len(games),"Skipped:",len(skipped))
     counts={c:sum(c in (g["home"]["id"],g["away"]["id"]) for g in games.values()) for c in clubs}
+    print("Calendar-year competitions:",[(v["name"],v["matches"]) for v in covered.values() if v["season"]==CALENDAR_SEASON])
+    for g in calendar:
+        for side in ("home","away"):
+            t=g[side]
+            if "viking" in t["name"].lower(): print("Viking coverage:",t["name"],counts[t["id"]])
     print("History coverage min/max:",min(counts.values()),max(counts.values()))
     print("Clubs with >=5/10/20 matches:",*[sum(n>=k for n in counts.values()) for k in (5,10,20)])
 
