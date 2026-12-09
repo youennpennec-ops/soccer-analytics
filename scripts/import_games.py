@@ -58,8 +58,22 @@ def normalize(m, competition):
 def main():
     key=os.environ["PITCHAPI_KEY"]
     if not key: raise SystemExit("Missing API key")
+    with urlopen(Request("https://api.pitchapi.dev/v1/leagues",headers={"X-API-KEY":key,"Accept":"application/json"}),timeout=45) as r:
+        catalog=json.load(r)
+    def league_records(obj):
+        if isinstance(obj,dict):
+            if str(obj.get("id","")).startswith("l_"): yield obj
+            else:
+                for v in obj.values(): yield from league_records(v)
+        elif isinstance(obj,list):
+            for v in obj: yield from league_records(v)
+    competitions=dict(COMPETITIONS)
+    for code,names in {"uel":{"europa league","uefa europa league"},"uecl":{"conference league","uefa conference league","uefa europa conference league"}}.items():
+        candidates=[l for l in league_records(catalog) if str(l.get("name","")).strip().lower() in names and "2026/2027" in [str(v) for v in l.get("seasons",[])]]
+        if len(candidates)!=1: raise ValueError(f"{code}: expected one league, found {len(candidates)}")
+        competitions[code]={"id":candidates[0]["id"],"season":"2026/2027"}
     games={}
-    for code,c in COMPETITIONS.items():
+    for code,c in competitions.items():
         url="https://api.pitchapi.dev/v1/leagues/"+c["id"]+"/matches?"+urlencode({"season":c["season"],"status":"all"})
         with urlopen(Request(url,headers={"X-API-KEY":key,"Accept":"application/json"}),timeout=45) as r:
             raw=json.load(r)
