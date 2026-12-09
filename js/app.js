@@ -388,12 +388,26 @@ function renderCompetitionProfile(g,side,root){
  const european=selectedHistory(g,side,{...opts,competition:'ucl'});
  const box=el('div','','competition-profile');box.style.cssText='font-size:12px;text-align:left;margin-top:8px;line-height:1.5';
  box.append(el('strong','Profil national / Champions League'));
+ const ref=associationFor(g,side);
+ if(ref){const weight=ref.rank<=5?60:ref.rank<=10?70:ref.rank<=20?80:90;box.append(el('div',ref.name+' · UEFA #'+ref.rank+' · '+ref.coefficient.toFixed(3)));box.append(el('small','Priorité C1 expérimentale : '+weight+' % (non appliquée)'))}
+ else box.append(el('small','Classement UEFA indisponible pour cette équipe.'));
+
  box.append(el('div','L5 : national '+national.length+'/5 · C1 '+european.length+'/5'));
  const avg=(rows,key,against)=>{const values=[];for(const m of rows){const own=m.home.id===id?'home':'away',other=own==='home'?'away':'home',field=against?other:own;let v;if(key==='goals'){const a=m.score.split(/\s*-\s*/).map(Number);v=a[field==='home'?0:1]}else{const d=teamStats.matches?.[m.id];if(d?.[own+'_team']?.id!==id)continue;const raw=d.periods?.find(p=>p.period==='All')?.groups?.flatMap(x=>x.items)?.find(x=>x.key===key)?.[field];if(raw==null||!/^\d+(?:\.\d+)?$/.test(String(raw)))continue;v=Number(raw)}if(Number.isFinite(v))values.push(v)}return {n:values.length,v:values.length?values.reduce((a,b)=>a+b,0)/values.length:null}};
  for(const [key,label] of [['goals','Buts'],['total_shots','Tirs'],['ShotsOnTarget','Cadrés'],['corners','Corners'],['expected_goals','xG']]){
  for(const against of [false,true]){const a=avg(national,key,against),b=avg(european,key,against);if(!a.n&&!b.n)continue;const fmt=x=>x.n?x.v.toFixed(1)+' ('+x.n+')':'—';const delta=a.n>=5&&b.n>=5&&a.v>0?' · '+Math.round((b.v/a.v-1)*100)+' %':'';const line=el('div',label+(against?' concédés':' produits')+' : '+fmt(a)+' → '+fmt(b)+delta);if(delta&&((against&&b.v>=a.v*1.5)||(!against&&b.v<=a.v*.5)))line.style.color='#f87171';box.append(line)}
  }
  if(g.competition==='ucl'||competitionType(g)==='ucl')box.append(el('small',european.length>=5?'Référence conseillée : Champions League (filtre C1).':'C1 : échantillon insuffisant ; prudence.'));
- box.append(el('small','Coefficient UEFA non importé · moyennes originales inchangées.'));
+ box.append(el('small','Référentiel UEFA provisoire · moyennes originales inchangées.'));
  root.append(box);
 }
+
+let associationReference=null;
+function associationFor(g,side){
+ if(!associationReference||String(g.kickoff).slice(0,10)<associationReference.reference_date)return null;
+ const team=g[side],id=team.id;
+ const matches=(history?.games||[]).filter(m=>Date.parse(m.kickoff)<Date.parse(g.kickoff)&&(m.home?.id===id||m.away?.id===id)&&associationReference.league_map[m.competition]).sort((a,b)=>Date.parse(b.kickoff)-Date.parse(a.kickoff));
+ const code=associationReference.team_overrides[team.name.toLowerCase()]||associationReference.league_map[matches[0]?.competition];
+ return associationReference.associations[code]||null;
+}
+fetch('data/uefa_associations.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{associationReference=d;render()}).catch(e=>console.warn('Référentiel UEFA indisponible',e));
