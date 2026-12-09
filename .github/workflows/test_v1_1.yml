@@ -1,0 +1,23 @@
+name: Test Soccer Analytics v1.1
+on:
+  push:
+    branches: [feature/v1.1.0-filters-totals, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntaxe JS
+        run: node --check js/app.js
+      - name: Filtres et statistiques
+        run: node tests/filters_totals.test.cjs
+      - name: Assets présents
+        run: test -s index.html && test -s css/app.css && test -s data/history.json && test -s data/team_stats.json
