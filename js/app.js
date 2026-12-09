@@ -71,7 +71,7 @@ const groups=[['Dashboard',[['preview','Vue générale']]],['Analyse match',[['m
 function sample(id,g,side){return selectedHistory(g,side).map(m=>{const s=/^(\\d+)\\s*-\\s*(\\d+)$/.exec(m.score);return m.home.id===id?[+s[1],+s[2],m.away.name,m.kickoff]:[+s[2],+s[1],m.home.name,m.kickoff]})}
 function select(options,value,change,label){const s=document.createElement('select');s.setAttribute('aria-label',label);for(const [v,n] of options){const o=el('option',n);o.value=v;s.append(o)}s.value=value;s.onchange=()=>{change(s.value);render()};return s}
 
-let matchAnalysisView='summary',matchScope='compare';
+let matchAnalysisView='summary';
 const nationalLeagueIds=new Set(["l_0F4I4F","l_4MU9Yh","l_3zsMpo","l_1Isor4","l_0uqFK8","l_4H43wr","l_2L6d1F","l_0ErfuF","l_4QexZg","l_3FJFUl","l_4WFCIZ","l_0ALvwF","l_3xwVF2","l_0S1uaf"]);
 function renderMatchAnalysis(g){
  const root=$('detail');root.append(el('h2','Analyse match','history-title'));if(!history){root.append(el('p','Historique non disponible.','notice'));return}
@@ -91,9 +91,9 @@ function renderMatchAnalysis(g){
  add('btts','BTTS · Oui',(x,y)=>x>0&&y>0,(x,y)=>x>0&&y>0);add('btts','BTTS · Non',(x,y)=>x===0||y===0,(x,y)=>x===0||y===0);add('btts',g.home.name+' clean sheet',(x,y)=>y===0,(x,y)=>x===0);add('btts',g.away.name+' clean sheet',(x,y)=>x===0,(x,y)=>y===0);
  function freq(rows,fn){const n=rows.length,k=rows.filter(s=>fn(...s)).length;return {n,k,p:n?k/n*100:null}}
  function pair(m,k){return [freq(data[k][0],m.h),freq(data[k][1],m.a)]}
- function label(v){return v.n?Math.round(v.p)+' % ('+v.k+'/'+v.n+')':'— (0)'}
+ function label(v){return v.n?Math.round(v.p)+' % ('+v.k+'/'+v.n+')':'— (0/0)'}
  function color(v){return v.n<5?'#94a3b8':v.p>=75?'#22d3ee':v.p>=60?'#facc15':'#fb923c'}
- const scopeLabels={europe:'Europe',national:'Championnat',all:'Toutes compétitions',cup:'Coupe nationale',ucl:'Champions League',uel:'Europa League',uecl:'Conference League'},shown=matchScope==='compare'?scopes:[matchScope];
+ const scopeLabels={europe:'Europe',national:'Championnat',all:'Toutes compétitions',cup:'Coupe nationale',ucl:'Champions League',uel:'Europa League',uecl:'Conference League'},shown=[competition];
  const coverage=el('div','','ma-coverage');for(const k of shown){const a=el('article','');a.append(el('strong',scopeLabels[k]),el('small',g.home.name+' '+data[k][0].length+' · '+g.away.name+' '+data[k][1].length+' matchs'));coverage.append(a)}root.append(coverage);
  function table(title,list){if(!list.length)return;const section=el('section','','ma-section');section.append(el('h3',title));const wrap=el('div','','ma-scroll'),t=el('table','','history-table ma-table'),h=el('tr',''),first=el('th','Indicateur');first.rowSpan=2;h.append(first);for(const k of shown){const th=el('th',scopeLabels[k]);th.colSpan=2;h.append(th)}const h2=el('tr','');for(const k of shown){h2.append(el('th',g.home.name),el('th',g.away.name))}const thead=el('thead','');thead.append(h,h2);t.append(thead);const body=el('tbody','');for(const m of list){const tr=el('tr','');tr.append(el('th',m.label));for(const k of shown)for(const v of pair(m,k)){const td=el('td',v.n?Math.round(v.p)+' %':'—');td.style.color=color(v);td.append(el('small',v.n?v.k+'/'+v.n:'Non couvert'));tr.append(td)}body.append(tr)}t.append(body);wrap.append(t);section.append(wrap);root.append(section)}
  if(matchAnalysisView==='summary'){const chosen=[competition];const values=m=>chosen.flatMap(k=>pair(m,k));const list=metrics.filter(m=>values(m).every(x=>x.n>=5&&x.p>=75)).sort((a,b)=>Math.min(...values(b).map(x=>x.p))-Math.min(...values(a).map(x=>x.p))).slice(0,6);if(list.length)table('Convergences ≥ 75 % · '+(scopeLabels[competition]),list);else root.append(el('p','Aucune convergence ≥75 % avec 5 observations minimum par équipe dans la compétition prioritaire.','notice'))}
@@ -138,7 +138,7 @@ let teamStats=null,statHalf='All',statView='summary';
 function renderTeamStats(g){
  const root=$('detail');root.append(el('h2','Statistiques collectives','history-title'));
  if(!history||!teamStats){root.append(el('p','Statistiques ou historique non disponible.','notice'));return}
- const controls=el('div','','history-controls');controls.append(select([['All','Match entier'],['FirstHalf','1re mi-temps'],['SecondHalf','2e mi-temps']],statHalf,v=>statHalf=v,'Période'));root.append(controls);
+ const controls=el('div','','history-controls');controls.append(select([['All','Match entier'],['FirstHalf','1re mi-temps'],['SecondHalf','2e mi-temps']],statHalf,v=>statHalf=v,'Mi-temps'));root.append(controls);
  function rows(side){return selectedHistory(g,side).map(m=>{const d=teamStats.matches[m.id],id=g[side].id,s=d?.home_team?.id===id?'home':d?.away_team?.id===id?'away':null,items=d?.periods?.find(p=>p.period===statHalf)?.groups?.flatMap(group=>group.items)||[];return {m,s,items,id}})}
  const a=rows('home'),b=rows('away');
  function val(r,key,opp=false,pct=false){if(key==='goals'){if(statHalf!=='All')return null;const x=r.m.score.split('-').map(Number);return x[(r.m.home.id===r.id)!==opp?0:1]}if(!r.s)return null;const raw=r.items.find(i=>i.key===key)?.[opp?(r.s==='home'?'away':'home'):r.s];if(raw==null)return null;const m=String(raw).match(pct?/\((\d+(?:\.\d+)?)%\)/:/^\s*(\d+(?:\.\d+)?)(?:\s*%|\s*\([^)]*\))?\s*$/);return m?Number(m[1]):null}
