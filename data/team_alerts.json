@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "alerts": [
+    {
+      "id": "como-defense",
+      "team": "Como 1907",
+      "category": "defense",
+      "polarity": "positive",
+      "observation": "Solidité défensive",
+      "created_at": "2026-12-10",
+      "active": true,
+      "validation": "pending",
+      "source": "manual",
+      "evidence": [],
+      "review_after": "next_match"
+    },
+    {
+      "id": "como-attack",
+      "team": "Como 1907",
+      "category": "attack",
+      "polarity": "negative",
+      "observation": "Baisse du rythme offensif",
+      "created_at": "2026-12-10",
+      "active": true,
+      "validation": "pending",
+      "source": "manual",
+      "evidence": [],
+      "review_after": "next_match"
+    },
+    {
+      "id": "betis-consistency",
+      "team": "Real Betis",
+      "category": "consistency",
+      "polarity": "warning",
+      "observation": "Irrégularité des performances",
+      "created_at": "2026-12-10",
+      "active": true,
+      "validation": "pending",
+      "source": "manual",
+      "evidence": [],
+      "review_after": "next_match"
+    },
+    {
+      "id": "betis-opposition",
+      "team": "Real Betis",
+      "category": "opposition",
+      "polarity": "context",
+      "observation": "Analyser le profil du prochain adversaire",
+      "created_at": "2026-12-10",
+      "active": true,
+      "validation": "pending",
+      "source": "manual",
+      "evidence": [],
+      "review_after": "next_match"
+    }
+  ]
+}
