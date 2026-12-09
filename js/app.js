@@ -296,13 +296,13 @@ function statNumeric(raw){
  if(!match)return null;const v=Number(match[1].replace(',','.'));return Number.isFinite(v)?v:null;
 }
 function statMatchValue(record,key,opposite=false){
- if(key==='goals'){const m=/^(\d+)\s*-\s*(\d+)$/.exec(record.m.score||'');if(!m)return null;const ownHome=record.m.home.id===record.id;return Number(m[(ownHome!==opposite)?1:2])}
+ if(key==='goals'){if(statHalf!=='All')return null;const m=/^(\d+)\s*-\s*(\d+)$/.exec(record.m.score||'');if(!m)return null;const ownHome=record.m.home.id===record.id;return Number(m[(ownHome!==opposite)?1:2])}
  if(!record.s)return null;
  const side=opposite?(record.s==='home'?'away':'home'):record.s;
  return statNumeric(record.items.find(x=>x.key===key)?.[side]);
 }
 function statTotalValue(record,key){
- if(key==='goals'){const m=/^(\d+)\s*-\s*(\d+)$/.exec(record.m.score||'');return m?Number(m[1])+Number(m[2]):null}
+ if(key==='goals'){if(statHalf!=='All')return null;const m=/^(\d+)\s*-\s*(\d+)$/.exec(record.m.score||'');return m?Number(m[1])+Number(m[2]):null}
  if(!record.s)return null;
  const item=record.items.find(x=>x.key===key);if(!item)return null;
  const a=statNumeric(item.home),b=statNumeric(item.away);
@@ -316,17 +316,18 @@ function renderTotalStats(g,a,b,val,root){
  const scroll=el('div','','ma-scroll'),table=el('table','','history-table ma-table');
  const head=el('tr','');for(const h of ['Indicateur',g.home.name,g.away.name])head.append(el('th',h));table.append(head);
  for(const [label,key,steps] of rows){
-   const values=[a,b].map(group=>group.map(r=>key==='goals'&&statHalf!=='All'?null:statTotalValue(r,key)).filter(Number.isFinite));
+   const values=[a,b].map(group=>group.map(r=>statTotalValue(r,key)).filter(Number.isFinite));
    const th=el('tr','');th.append(el('th',label+' · moyenne'));for(const v of values)th.append(el('td',formatValid(meanValid(v))+' · n='+v.length));table.append(th);
    for(const threshold of steps){const tr=el('tr','');tr.append(el('td','+'+String(threshold).replace('.',',')));for(const v of values){const n=v.length,k=v.filter(x=>x>threshold).length,pct=n?Math.round(k/n*100):null;const td=el('td',pct===null?'—':pct+' %');td.append(el('small',n?k+'/'+n:'0/0 · non couvert'));td.style.color=n<5?'#94a3b8':pct>=75?'#22d3ee':pct>=60?'#facc15':'#fb923c';tr.append(td)}table.append(tr)}
  }
  scroll.append(table);root.append(scroll,el('small','Totaux = statistiques des deux clubs dans chaque match historique (et non addition des moyennes de deux rencontres différentes). Couverture réelle par indicateur, échantillon <5 en gris. Fréquences historiques, non probabilités.'));
 }
 function renderCrossStats(g,a,b,val,root){
+ if(statHalf!=='All')root.append(el('small','Buts par mi-temps non disponibles depuis le score final.','notice'));
  const scroll=el('div','','ma-scroll'),table=el('table','','history-table ma-table'),head=el('tr','');
  for(const h of ['Statistique','Attaque '+g.home.name,'Défense '+g.away.name,'Croisé '+g.home.name,'Attaque '+g.away.name,'Défense '+g.home.name,'Croisé '+g.away.name,'Total'])head.append(el('th',h));table.append(head);
  for(const [label,key] of [['Buts','goals'],['Tirs','total_shots'],['Tirs cadrés','ShotsOnTarget'],['Corners','corners']]){
-   const groups=[a,b],off=groups.map(rs=>rs.map(r=>val(r,key,false)).filter(Number.isFinite)),def=groups.map(rs=>rs.map(r=>val(r,key,true)).filter(Number.isFinite));
+   const groups=[a,b],off=groups.map(rs=>rs.map(r=>statMatchValue(r,key,false)).filter(Number.isFinite)),def=groups.map(rs=>rs.map(r=>statMatchValue(r,key,true)).filter(Number.isFinite));
    const x=meanValid(off[0]),y=meanValid(def[1]),z=meanValid(off[1]),w=meanValid(def[0]);
    const crossA=x===null||y===null?null:(x+y)/2,crossB=z===null||w===null?null:(z+w)/2,total=crossA===null||crossB===null?null:crossA+crossB;
    const tr=el('tr','');tr.append(el('th',label));for(const [v,n] of [[x,off[0].length],[y,def[1].length],[crossA,Math.min(off[0].length,def[1].length)],[z,off[1].length],[w,def[0].length],[crossB,Math.min(off[1].length,def[0].length)],[total,Math.min(off[0].length,def[1].length,off[1].length,def[0].length)]]){const td=el('td',formatValid(v));td.append(el('small','n='+n));if(n<5)td.style.color='#94a3b8';tr.append(td)}table.append(tr);
