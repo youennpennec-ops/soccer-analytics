@@ -1,0 +1,19 @@
+name: Test analyse croisee
+on:
+  push:
+    branches: [feature/analyse-croisee, main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check js/app.js && node --check js/cross-engine.js && node --check js/cross-ui.js
+      - run: node tests/filters_totals.test.cjs
+      - run: node tests/cross.test.cjs
