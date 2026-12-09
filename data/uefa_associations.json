@@ -1,0 +1,178 @@
+{
+  "season": "2025/2026",
+  "reference_date": "2026-07-03",
+  "verification": "provisional_transcription_from_conversation",
+  "source": "https://www.uefa.com/nationalassociations/uefarankings/country/?year=2026",
+  "associations": {
+    "ENG": {
+      "name": "Angleterre",
+      "coefficient": 119.519,
+      "rank": 1
+    },
+    "ITA": {
+      "name": "Italie",
+      "coefficient": 99.946,
+      "rank": 2
+    },
+    "ESP": {
+      "name": "Espagne",
+      "coefficient": 97.046,
+      "rank": 3
+    },
+    "GER": {
+      "name": "Allemagne",
+      "coefficient": 92.902,
+      "rank": 4
+    },
+    "FRA": {
+      "name": "France",
+      "coefficient": 83.498,
+      "rank": 5
+    },
+    "POR": {
+      "name": "Portugal",
+      "coefficient": 73.166,
+      "rank": 6
+    },
+    "NED": {
+      "name": "Pays-Bas",
+      "coefficient": 67.929,
+      "rank": 7
+    },
+    "BEL": {
+      "name": "Belgique",
+      "coefficient": 62.25,
+      "rank": 8
+    },
+    "TUR": {
+      "name": "Turquie",
+      "coefficient": 51.875,
+      "rank": 9
+    },
+    "CZE": {
+      "name": "Tchéquie",
+      "coefficient": 48.525,
+      "rank": 10
+    },
+    "GRE": {
+      "name": "Grèce",
+      "coefficient": 48.412,
+      "rank": 11
+    },
+    "POL": {
+      "name": "Pologne",
+      "coefficient": 46.75,
+      "rank": 12
+    },
+    "DEN": {
+      "name": "Danemark",
+      "coefficient": 42.106,
+      "rank": 13
+    },
+    "NOR": {
+      "name": "Norvège",
+      "coefficient": 41.237,
+      "rank": 14
+    },
+    "CYP": {
+      "name": "Chypre",
+      "coefficient": 35.693,
+      "rank": 15
+    },
+    "SUI": {
+      "name": "Suisse",
+      "coefficient": 34.7,
+      "rank": 16
+    },
+    "AUT": {
+      "name": "Autriche",
+      "coefficient": 33.85,
+      "rank": 17
+    },
+    "SCO": {
+      "name": "Écosse",
+      "coefficient": 32.05,
+      "rank": 18
+    },
+    "SWE": {
+      "name": "Suède",
+      "coefficient": 29.625,
+      "rank": 19
+    },
+    "CRO": {
+      "name": "Croatie",
+      "coefficient": 28.156,
+      "rank": 20
+    },
+    "ISR": {
+      "name": "Israël",
+      "coefficient": 27.5,
+      "rank": 21
+    },
+    "HUN": {
+      "name": "Hongrie",
+      "coefficient": 27.187,
+      "rank": 22
+    },
+    "UKR": {
+      "name": "Ukraine",
+      "coefficient": 25.912,
+      "rank": 23
+    },
+    "SRB": {
+      "name": "Serbie",
+      "coefficient": 25.75,
+      "rank": 24
+    },
+    "ROU": {
+      "name": "Roumanie",
+      "coefficient": 25.25,
+      "rank": 25
+    },
+    "SVN": {
+      "name": "Slovénie",
+      "coefficient": 24.468,
+      "rank": 26
+    },
+    "AZE": {
+      "name": "Azerbaïdjan",
+      "coefficient": 22.937,
+      "rank": 27
+    },
+    "RUS": {
+      "name": "Russie",
+      "coefficient": 22.632,
+      "rank": 28
+    },
+    "SVK": {
+      "name": "Slovaquie",
+      "coefficient": 22.375,
+      "rank": 29
+    },
+    "BUL": {
+      "name": "Bulgarie",
+      "coefficient": 21.062,
+      "rank": 30
+    }
+  },
+  "league_map": {
+    "l_0F4I4F": "CZE",
+    "l_4MU9Yh": "SVK",
+    "l_3zsMpo": "AUT",
+    "l_1Isor4": "GER",
+    "l_0uqFK8": "NOR",
+    "l_4H43wr": "NED",
+    "l_2L6d1F": "BEL",
+    "l_0ErfuF": "ESP",
+    "l_4QexZg": "POR",
+    "l_3FJFUl": "FRA",
+    "l_4WFCIZ": "ENG",
+    "l_0ALvwF": "ITA",
+    "l_3xwVF2": "GRE",
+    "l_0S1uaf": "TUR"
+  },
+  "team_overrides": {
+    "shakhtar donetsk": "UKR",
+    "shakhtar": "UKR"
+  }
+}
