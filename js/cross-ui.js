@@ -49,6 +49,7 @@ function crossMatchProfile(g,opts,data){
  const form=el('div','');form.style.cssText='display:flex;gap:4px;margin:6px 0';
  for(const m of samples[i]){const p=CrossEngine.pair(m,'goals',teamStats),own=m.home.id===team.id?p[0]:p[1],opp=m.home.id===team.id?p[1]:p[0],v=own>opp?'V':own<opp?'D':'N';const b=el('span',v);b.style.cssText='padding:3px 7px;border-radius:4px;color:white;background:'+(v==='V'?'#15803d':v==='D'?'#b91c1c':'#64748b');form.append(b)}
  cell.append(form,el('small',profileLabel+' · '+samples[i].length+(window==='season'?' matchs':'/'+window)));renderTeamAlerts(team,cell);teams.append(cell)}
+ box.append(matchContextProfile(g,window,place));
  box.append(teams);
  const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px';
  for(const [key,label] of [['goals','Buts'],['total_shots','Tirs'],['ShotsOnTarget','Tirs cadrés'],['corners','Corners']]){
@@ -75,5 +76,30 @@ function crossMatchProfile(g,opts,data){
  const warnings=(data.all||[]).filter(x=>x.minN>=5&&x.strength>=75).map(x=>({x,y:(data.ucl||[]).find(y=>y.key===x.key&&y.side===x.side&&y.threshold===x.threshold)})).filter(({y})=>y&&y.minN>=5&&y.strength<75).sort((a,b)=>(b.x.strength-b.y.strength)-(a.x.strength-a.y.strength));
  for(const {x,y} of warnings.slice(0,3)){const line=el('small','⚠ '+(x.side==='total'?'Total':g[x.side].name)+' · '+x.label+' +'+fmt(x.threshold)+' : '+fmt(x.strength)+' % → '+fmt(y.strength)+' % en C1');line.style.color='#fbbf24';box.append(line)}
  box.append(el('small','Fréquences descriptives : minimum des deux historiques. Pondération UEFA non appliquée.'));
+ return box;
+}
+
+function matchContextProfile(g,window,place){
+ const box=el('section','','dash-card');box.style.cssText='padding:10px;border:1px solid #334155;border-radius:8px;display:grid;gap:6px';
+ box.append(el('strong','Profil du match'));
+ const ms=['home','away'].map(side=>selectedHistory(g,side,{period:window,venue:place,competition:g.competition}));
+ const metrics=['goals','total_shots','ShotsOnTarget','corners'].map(key=>{
+ const st=ms.map((rows,j)=>[false,true].map(against=>CrossEngine.summarize(rows.map(m=>{const p=CrossEngine.pair(m,key,teamStats),own=m.home.id===g[['home','away'][j]].id?0:1;return p[against?1-own:own]}),0)));
+ const cross=(a,b)=>a.mean==null||b.mean==null?null:(a.mean+b.mean)/2;
+ return {x:cross(st[0][0],st[1][1]),y:cross(st[1][0],st[0][1]),n:Math.min(...st.flat().map(x=>x.n))};
+ });
+ const tags=el('div','');tags.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
+ const tag=(label,color)=>{const t=el('span',label);t.style.cssText='padding:4px 8px;border:1px solid '+color+';border-radius:6px;color:'+color;tags.append(t)};
+ const [goals,shots,sot,corners]=metrics;
+ const total=m=>m.x==null||m.y==null?null:m.x+m.y;
+ if(Math.min(...ms.map(x=>x.length))<5)tag('Historique insuffisant','#facc15');
+ else {
+ if(goals.n>=5&&total(goals)!==null){if(Math.abs(goals.x-goals.y)<=0.5)tag('Profil équilibré','#94a3b8');if(total(goals)>=3)tag('Volume de buts élevé','#22d3ee');else if(total(goals)<=2)tag('Volume de buts faible','#94a3b8')}
+ if(shots.n>=5&&total(shots)>=28)tag('Volume de tirs élevé','#22d3ee');
+ if(sot.n>=5&&total(sot)>=10)tag('Volume de tirs cadrés élevé','#22d3ee');
+ if(corners.n>=5&&total(corners)>=10)tag('Volume de corners élevé','#22d3ee');
+ if(!tags.children.length)tag('Aucun profil marqué','#94a3b8');
+ }
+ box.append(tags,el('small','Même compétition : '+ms.map(x=>x.length).join(' / ')+' matchs. Seuils descriptifs expérimentaux, non prédictifs.'));
  return box;
 }
