@@ -41,7 +41,7 @@ function crossMatchProfile(g,opts,data){
  const box=el('div','','match-sheet-profile');box.style.cssText='display:grid;gap:8px;margin:10px 0';
  const teams=el('div','');teams.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
  const scope=opts.competition??g.competition,window=opts.period??'5',place=opts.venue??'all';const label=({all:'Toutes compétitions',ucl:'C1',uel:'C3',uecl:'C4',europe:'Europe',national:'Championnat',cup:'Coupe nationale'})[scope]||scope;const profileLabel=label+' · '+(window==='season'?'Saison':'L'+window);const samples=['home','away'].map(side=>selectedHistory(g,side,{period:window,venue:place,competition:scope}));
- const fmt=v=>v==null?'—':v.toLocaleString('fr-FR',{maximumFractionDigits:1});
+ const fmt=v=>v==null?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
  for(const [i,side] of ['home','away'].entries()){
  const team=g[side],ref=associationFor(g,side),cell=el('div','');cell.style.cssText='padding:8px;border:1px solid #334155;border-radius:8px;min-width:0';
  cell.append(el('strong',team.name),el('div',ref?ref.name+' · UEFA #'+ref.rank:'UEFA : non renseigné'));
@@ -58,9 +58,9 @@ function crossMatchProfile(g,opts,data){
  const card=el('article','','dash-card');card.style.cssText='padding:10px;border:1px solid #334155;border-radius:8px;display:grid;gap:6px;min-width:0';
  card.append(el('strong',label));
  const row=el('div','');row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
- for(const [j,v] of [x,y].entries()){const col=el('div','');col.style.textAlign=j?'right':'left';const n=el('strong',fmt(v));n.style.cssText='font-size:22px;color:'+(j?'#facc15':'#22d3ee');col.append(n,el('small',' · n='+Math.min(stats[j][0].n,stats[1-j][1].n)));row.append(col)}card.append(row);
+ for(const [j,v] of [x,y].entries()){const col=el('div','');col.style.textAlign=j?'right':'left';const n=el('strong',fmt(v));n.style.cssText='font-size:22px;color:'+(j?'#facc15':'#22d3ee');const name=el('strong',g[['home','away'][j]].name);name.style.cssText='display:block;font-size:12px;overflow-wrap:anywhere';const coverage=el('small',stats[j][0].n+' matchs offensifs / '+stats[1-j][1].n+' adverses');coverage.style.display='block';const detail=el('small','Produits : '+fmt(stats[j][0].mean)+' · Concédés : '+fmt(stats[j][1].mean));detail.style.display='block';col.append(name,n,coverage,detail);row.append(col)}card.append(row);
  if(x!==null&&y!==null&&x+y>0){const bar=el('div','');bar.style.cssText='display:flex;height:6px;gap:2px;overflow:hidden;border-radius:4px';for(const [j,v] of [x,y].entries()){const part=el('div','');part.style.cssText='flex:'+v+';background:'+(j?'#ca8a04':'#0891b2');bar.append(part)}card.append(bar)}
- const detail=el('small','Production : '+fmt(stats[0][0].mean)+' / '+fmt(stats[1][0].mean)+' · Concession : '+fmt(stats[0][1].mean)+' / '+fmt(stats[1][1].mean));card.append(detail,el('strong','Total croisé : '+fmt(x===null||y===null?null:x+y)));grid.append(card)
+ card.append(el('strong','Total croisé : '+fmt(x===null||y===null?null:x+y)));grid.append(card)
  }box.append(grid);
  if(samples.some(ms=>ms.length<10))box.append(el('small','Attention : moins de 10 matchs dans au moins un historique.','notice'));
  const warnings=(data.all||[]).filter(x=>x.minN>=5&&x.strength>=75).map(x=>({x,y:(data.ucl||[]).find(y=>y.key===x.key&&y.side===x.side&&y.threshold===x.threshold)})).filter(({y})=>y&&y.minN>=5&&y.strength<75).sort((a,b)=>(b.x.strength-b.y.strength)-(a.x.strength-a.y.strength));
