@@ -103,3 +103,26 @@ function matchContextProfile(g,window,place){
  box.append(tags,el('small','Même compétition : '+ms.map(x=>x.length).join(' / ')+' matchs. Seuils descriptifs expérimentaux, non prédictifs.'));
  return box;
 }
+
+function calendarProfile(g,window='10',place='all'){
+ if(!history||!teamStats)return {labels:['pending'],counts:[]};
+  const ms=['home','away'].map(side=>selectedHistory(g,side,{period:window,venue:place,competition:g.competition}));
+ const metrics=['goals','total_shots','ShotsOnTarget','corners'].map(key=>{
+ const st=ms.map((rows,j)=>[false,true].map(against=>CrossEngine.summarize(rows.map(m=>{const p=CrossEngine.pair(m,key,teamStats),own=m.home.id===g[['home','away'][j]].id?0:1;return p[against?1-own:own]}),0)));
+ const cross=(a,b)=>a.mean==null||b.mean==null?null:(a.mean+b.mean)/2;
+ return {x:cross(st[0][0],st[1][1]),y:cross(st[1][0],st[0][1]),n:Math.min(...st.flat().map(x=>x.n))};
+ });
+
+ const labels=[],[goals,shots,sot,corners]=metrics;
+ const total=m=>m.x==null||m.y==null?null:m.x+m.y;
+ if(Math.min(...ms.map(x=>x.length))<5)labels.push('insufficient');
+ else {
+ if(goals.n>=5&&total(goals)!==null){if(Math.abs(goals.x-goals.y)<=0.5)labels.push('balanced');if(total(goals)>=3)labels.push('goals');else if(total(goals)<=2)labels.push('closed')}
+ if(shots.n>=5&&total(shots)>=28)labels.push('shots');
+ if(sot.n>=5&&total(sot)>=10)labels.push('sot');
+ if(corners.n>=5&&total(corners)>=10)labels.push('corners');
+ if(!labels.length)labels.push('neutral');
+ }
+ return {labels,counts:ms.map(x=>x.length)};
+}
+const calendarProfileNames={pending:'Chargement',insufficient:'Historique insuffisant',balanced:'Équilibré',goals:'Buts élevés',closed:'Buts faibles',shots:'Tirs élevés',sot:'Cadrés élevés',corners:'Corners élevés',neutral:'Sans profil marqué'};
