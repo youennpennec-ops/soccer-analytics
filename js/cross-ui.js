@@ -50,11 +50,19 @@ function crossMatchProfile(g,opts,data){
  for(const m of samples[i]){const p=CrossEngine.pair(m,'goals',teamStats),own=m.home.id===team.id?p[0]:p[1],opp=m.home.id===team.id?p[1]:p[0],v=own>opp?'V':own<opp?'D':'N';const b=el('span',v);b.style.cssText='padding:3px 7px;border-radius:4px;color:white;background:'+(v==='V'?'#15803d':v==='D'?'#b91c1c':'#64748b');form.append(b)}
  cell.append(form,el('small',profileLabel+' · '+samples[i].length+(window==='season'?' matchs':'/'+window)));renderTeamAlerts(team,cell);teams.append(cell)}
  box.append(teams);
- const table=el('table','','cross-mini'),head=el('tr','');for(const v of ['Domicile',profileLabel,'Extérieur'])head.append(el('th',v));table.append(head);
- for(const [key,label] of [['goals','Buts'],['total_shots','Tirs'],['ShotsOnTarget','Cadrés'],['corners','Corners']])for(const against of [false,true]){
- const vals=samples.map((ms,i)=>CrossEngine.summarize(ms.map(m=>{const p=CrossEngine.pair(m,key,teamStats),own=m.home.id===g[['home','away'][i]].id?0:1;return p[against?1-own:own]}),0));
- const tr=el('tr','');tr.append(el('td',fmt(vals[0].mean)+' · n='+vals[0].n),el('th',label+(against?' concédés':' produits')),el('td',fmt(vals[1].mean)+' · n='+vals[1].n));table.append(tr)}
- box.append(table);
+ const grid=el('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px';
+ for(const [key,label] of [['goals','Buts'],['total_shots','Tirs'],['ShotsOnTarget','Tirs cadrés'],['corners','Corners']]){
+ const stats=samples.map((ms,i)=>[false,true].map(against=>CrossEngine.summarize(ms.map(m=>{const p=CrossEngine.pair(m,key,teamStats),own=m.home.id===g[['home','away'][i]].id?0:1;return p[against?1-own:own]}),0)));
+ const cross=(a,b)=>a.mean==null||b.mean==null?null:(a.mean+b.mean)/2;
+ const x=cross(stats[0][0],stats[1][1]),y=cross(stats[1][0],stats[0][1]);
+ const card=el('article','','dash-card');card.style.cssText='padding:10px;border:1px solid #334155;border-radius:8px;display:grid;gap:6px;min-width:0';
+ card.append(el('strong',label));
+ const row=el('div','');row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+ for(const [j,v] of [x,y].entries()){const col=el('div','');col.style.textAlign=j?'right':'left';const n=el('strong',fmt(v));n.style.cssText='font-size:22px;color:'+(j?'#facc15':'#22d3ee');col.append(n,el('small',' · n='+Math.min(stats[j][0].n,stats[1-j][1].n)));row.append(col)}card.append(row);
+ if(x!==null&&y!==null&&x+y>0){const bar=el('div','');bar.style.cssText='display:flex;height:6px;gap:2px;overflow:hidden;border-radius:4px';for(const [j,v] of [x,y].entries()){const part=el('div','');part.style.cssText='flex:'+v+';background:'+(j?'#ca8a04':'#0891b2');bar.append(part)}card.append(bar)}
+ const detail=el('small','Production : '+fmt(stats[0][0].mean)+' / '+fmt(stats[1][0].mean)+' · Concession : '+fmt(stats[0][1].mean)+' / '+fmt(stats[1][1].mean));card.append(detail,el('strong','Total croisé : '+fmt(x===null||y===null?null:x+y)));grid.append(card)
+ }box.append(grid);
+ if(samples.some(ms=>ms.length<10))box.append(el('small','Attention : moins de 10 matchs dans au moins un historique.','notice'));
  const warnings=(data.all||[]).filter(x=>x.minN>=5&&x.strength>=75).map(x=>({x,y:(data.ucl||[]).find(y=>y.key===x.key&&y.side===x.side&&y.threshold===x.threshold)})).filter(({y})=>y&&y.minN>=5&&y.strength<75).sort((a,b)=>(b.x.strength-b.y.strength)-(a.x.strength-a.y.strength));
  for(const {x,y} of warnings.slice(0,3)){const line=el('small','⚠ '+(x.side==='total'?'Total':g[x.side].name)+' · '+x.label+' +'+fmt(x.threshold)+' : '+fmt(x.strength)+' % → '+fmt(y.strength)+' % en C1');line.style.color='#fbbf24';box.append(line)}
  box.append(el('small','Fréquences descriptives : minimum des deux historiques. Pondération UEFA non appliquée.'));
