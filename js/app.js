@@ -58,7 +58,7 @@ function visible(){return games.filter(g=>($('league').value==='europe'?['ucl','
 function save(){try{localStorage.setItem('soccer-selected',JSON.stringify([...selected]))}catch{}}
 $('toggle').onclick=()=>{const list=visible();const all=list.every(g=>selected.has(g.id));for(const g of list){if(all)selected.delete(g.id);else selected.add(g.id)}save();render()};
 $('cross-open').onclick=()=>{crossMode=!crossMode;render()};
-function route(){active=new URLSearchParams(location.hash.slice(1)).get('match');panel='preview';render()}
+function route(){active=new URLSearchParams(location.hash.slice(1)).get('match');panel='preview';const match=games.find(x=>x.id===active);if(match)competition=match.competition;render()}
 function openMatch(id){if(active===id){render();return}location.hash='match='+encodeURIComponent(id)}
 function back(){location.hash=''}
 window.addEventListener('hashchange',route);
@@ -351,7 +351,7 @@ function renderPreview(g){
 
 fetch('data/history.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{history=d;render()}).catch(()=>{historyError=true;render()});
 
-fetch('data/games.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{games=d.games;render()}).catch(()=>{$('status').textContent='Calendrier non importé — aucune donnée réelle publiée pour le moment.';$('status').className='notice'});
+fetch('data/games.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{games=d.games;const match=games.find(x=>x.id===active);if(match)competition=match.competition;render()}).catch(()=>{$('status').textContent='Calendrier non importé — aucune donnée réelle publiée pour le moment.';$('status').className='notice'});
 
 let btWindow='10',btScope='europe';
 function renderBacktest(g){
