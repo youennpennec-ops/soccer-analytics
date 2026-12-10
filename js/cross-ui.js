@@ -40,17 +40,17 @@ function renderCrossDay(){
 function crossMatchProfile(g,opts,data){
  const box=el('div','','match-sheet-profile');box.style.cssText='display:grid;gap:8px;margin:10px 0';
  const teams=el('div','');teams.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
- const samples=['home','away'].map(side=>selectedHistory(g,side,{period:'5',venue:'all',competition:'ucl'}));
+ const scope=opts.competition??g.competition,window=opts.period??'5',place=opts.venue??'all';const label=({all:'Toutes compétitions',ucl:'C1',uel:'C3',uecl:'C4',europe:'Europe',national:'Championnat',cup:'Coupe nationale'})[scope]||scope;const profileLabel=label+' · '+(window==='season'?'Saison':'L'+window);const samples=['home','away'].map(side=>selectedHistory(g,side,{period:window,venue:place,competition:scope}));
  const fmt=v=>v==null?'—':v.toLocaleString('fr-FR',{maximumFractionDigits:1});
  for(const [i,side] of ['home','away'].entries()){
  const team=g[side],ref=associationFor(g,side),cell=el('div','');cell.style.cssText='padding:8px;border:1px solid #334155;border-radius:8px;min-width:0';
  cell.append(el('strong',team.name),el('div',ref?ref.name+' · UEFA #'+ref.rank:'UEFA : non renseigné'));
- if(ref)cell.append(el('small','Priorité C1 proposée : '+(ref.rank<=5?60:ref.rank<=10?70:ref.rank<=20?80:90)+' %'));
+ if(ref&&scope==='ucl')cell.append(el('small','Priorité C1 proposée : '+(ref.rank<=5?60:ref.rank<=10?70:ref.rank<=20?80:90)+' %'));
  const form=el('div','');form.style.cssText='display:flex;gap:4px;margin:6px 0';
  for(const m of samples[i]){const p=CrossEngine.pair(m,'goals',teamStats),own=m.home.id===team.id?p[0]:p[1],opp=m.home.id===team.id?p[1]:p[0],v=own>opp?'V':own<opp?'D':'N';const b=el('span',v);b.style.cssText='padding:3px 7px;border-radius:4px;color:white;background:'+(v==='V'?'#15803d':v==='D'?'#b91c1c':'#64748b');form.append(b)}
- cell.append(form,el('small','C1 L5 · '+samples[i].length+'/5'));renderTeamAlerts(team,cell);teams.append(cell)}
+ cell.append(form,el('small',profileLabel+' · '+samples[i].length+(window==='season'?' matchs':'/'+window)));renderTeamAlerts(team,cell);teams.append(cell)}
  box.append(teams);
- const table=el('table','','cross-mini'),head=el('tr','');for(const v of ['Domicile','C1 L5','Extérieur'])head.append(el('th',v));table.append(head);
+ const table=el('table','','cross-mini'),head=el('tr','');for(const v of ['Domicile',profileLabel,'Extérieur'])head.append(el('th',v));table.append(head);
  for(const [key,label] of [['goals','Buts'],['total_shots','Tirs'],['ShotsOnTarget','Cadrés'],['corners','Corners']])for(const against of [false,true]){
  const vals=samples.map((ms,i)=>CrossEngine.summarize(ms.map(m=>{const p=CrossEngine.pair(m,key,teamStats),own=m.home.id===g[['home','away'][i]].id?0:1;return p[against?1-own:own]}),0));
  const tr=el('tr','');tr.append(el('td',fmt(vals[0].mean)+' · n='+vals[0].n),el('th',label+(against?' concédés':' produits')),el('td',fmt(vals[1].mean)+' · n='+vals[1].n));table.append(tr)}
