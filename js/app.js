@@ -411,3 +411,20 @@ function associationFor(g,side){
  return associationReference.associations[code]||null;
 }
 fetch('data/uefa_associations.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(d=>{associationReference=d;render()}).catch(e=>console.warn('Référentiel UEFA indisponible',e));
+
+function standings(g){
+ const cutoff=Math.min(Date.parse(g.kickoff),Date.now()),map=new Map(),seen=new Set();
+ const aliases={ucl:'l_0bfbkO'};
+ for(const m of [...games,...(history?.games||[])]){
+ if(seen.has(m.id)||m.status!=='finished'||!(Date.parse(m.kickoff)<cutoff)||!(m.competition===g.competition||m.competition===aliases[g.competition]))continue;
+ const score=/^(\d+)\s*-\s*(\d+)$/.exec(m.score||'');if(!score)continue;seen.add(m.id);
+ for(const [side,x,y] of [['home',+score[1],+score[2]],['away',+score[2],+score[1]]]){
+ const t=m[side];if(!t?.id)continue;const r=map.get(t.id)||{id:t.id,name:t.name,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};r.p++;r.gf+=x;r.ga+=y;r.w+=Number(x>y);r.d+=Number(x===y);r.l+=Number(x<y);r.pts+=x>y?3:x===y?1:0;map.set(t.id,r);
+ }}
+ return [...map.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name));
+}
+function renderStandings(g){
+ const root=$('detail');root.append(el('h2','Classement historique','history-title'));const rows=standings(g);if(!rows.length){root.append(el('p','Aucun résultat disponible avant cette rencontre.','notice'));return}
+ const table=el('table','','history-table'),head=el('tr','');for(const h of ['#','Équipe','J','V','N','D','BP','BC','Pts'])head.append(el('th',h));table.append(head);
+ rows.forEach((r,i)=>{const tr=el('tr','');for(const v of [i+1,r.name,r.p,r.w,r.d,r.l,r.gf,r.ga,r.pts])tr.append(el('td',String(v)));table.append(tr)});root.append(table,el('small','Classement indicatif calculé sur les résultats disponibles avant le match.'));
+}
