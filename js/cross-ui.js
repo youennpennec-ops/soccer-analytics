@@ -113,7 +113,7 @@ function calendarProfile(g,window='10',place='all'){
  return {x:cross(st[0][0],st[1][1]),y:cross(st[1][0],st[0][1]),n:Math.min(...st.flat().map(x=>x.n))};
  });
 
- const labels=[],[goals,shots,sot,corners]=metrics;
+ const labels=[],[goals,shots,sot,corners]=metrics;let favorite=null;
  const total=m=>m.x==null||m.y==null?null:m.x+m.y;
  if(Math.min(...ms.map(x=>x.length))<5)labels.push('insufficient');
  else {
@@ -121,8 +121,9 @@ function calendarProfile(g,window='10',place='all'){
  if(shots.n>=5&&total(shots)>=28)labels.push('shots');
  if(sot.n>=5&&total(sot)>=10)labels.push('sot');
  if(corners.n>=5&&total(corners)>=10)labels.push('corners');
+ if(goals.n>=5&&sot.n>=5&&total(goals)!==null&&total(sot)!==null){const dir=Math.sign(goals.x-goals.y);const gd=Math.abs(goals.x-goals.y),sd=dir*(sot.x-sot.y);if(dir&&gd>=0.75&&sd>=1.5){favorite=g[dir>0?'home':'away'].name;labels.push('favorite');if(gd>=1.25&&sd>=2.5)labels.push('strongfavorite')}}
  if(!labels.length)labels.push('neutral');
  }
- return {labels,counts:ms.map(x=>x.length)};
+ return {labels,favorite,counts:ms.map(x=>x.length)};
 }
-const calendarProfileNames={pending:'Chargement',insufficient:'Historique insuffisant',balanced:'Équilibré',goals:'Buts élevés',closed:'Buts faibles',shots:'Tirs élevés',sot:'Cadrés élevés',corners:'Corners élevés',neutral:'Sans profil marqué'};
+const calendarProfileNames={pending:'Chargement',insufficient:'Historique insuffisant',balanced:'Équilibré',goals:'Buts élevés',closed:'Buts faibles',shots:'Tirs élevés',sot:'Cadrés élevés',corners:'Corners élevés',favorite:'Favori statistique',strongfavorite:'Grand favori statistique',neutral:'Sans profil marqué'};
