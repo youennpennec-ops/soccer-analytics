@@ -1,8 +1,8 @@
 // Filtres de référence partagés : compétition -> terrain -> période.
-const EUROPE_IDS=new Set(['l_0bfbkO']); // Identifiants effectivement importés.
+const EUROPE_IDS=new Set(['ucl','l_0bfbkO']); // Identifiants effectivement importés.
 const CUP_IDS=new Set(); // Compléter au fur et à mesure des imports documentés.
-const EUROPA_IDS=new Set();
-const CONFERENCE_IDS=new Set();
+const EUROPA_IDS=new Set(['uel','l_38d9HA']);
+const CONFERENCE_IDS=new Set(['uecl','l_2WZ2tt']);
 function competitionType(m){
  const id=typeof m==='string'?m:m.competition;
  if(nationalLeagueIds.has(id))return 'national';
@@ -337,7 +337,7 @@ function renderCrossStats(g,a,b,val,root){
 }
 function renderPreview(g){
  const root=$('detail'),rows=standings(g),cut=Math.min(Date.parse(g.kickoff),Date.now()),league=g.competition==='ucl'?'l_0bfbkO':g.competition;
- const title=el('h2','Vue générale','history-title');root.append(title);if(history&&teamStats)root.append(crossMatchProfile(g,{period:'5',venue:'all'},{}));
+ const title=el('h2','Vue générale','history-title');root.append(title);if(history&&teamStats)root.append(crossMatchProfile(g,{period,venue,competition},{}));
  function link(label,p){const b=el('button',label);b.onclick=()=>{panel=p;render()};return b}
  function section(label,p){const box=el('section','','dash-section'),head=el('div','','dash-head');head.append(el('h3',label),link('Détails ›',p));box.append(head);root.append(box);return box}
  function sampleFor(side,scope){return selectedHistory(g,side,{competition:scope}).map(m=>{const s=/^(\d+)\s*-\s*(\d+)$/.exec(m.score);return {id:m.id,score:m.home.id===g[side].id?[+s[1],+s[2]]:[+s[2],+s[1]]}})}
@@ -414,7 +414,7 @@ fetch('data/uefa_associations.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 
 
 function standings(g){
  const cutoff=Math.min(Date.parse(g.kickoff),Date.now()),map=new Map(),seen=new Set();
- const aliases={ucl:'l_0bfbkO'};
+ const aliases={ucl:'l_0bfbkO',uel:'l_38d9HA',uecl:'l_2WZ2tt'};
  for(const m of [...games,...(history?.games||[])]){
  if(seen.has(m.id)||m.status!=='finished'||!(Date.parse(m.kickoff)<cutoff)||!(m.competition===g.competition||m.competition===aliases[g.competition]))continue;
  const score=/^(\d+)\s*-\s*(\d+)$/.exec(m.score||'');if(!score)continue;seen.add(m.id);
