@@ -62,6 +62,15 @@ function crossMatchProfile(g,opts,data){
  if(x!==null&&y!==null&&x+y>0){const bar=el('div','');bar.style.cssText='display:flex;height:6px;gap:2px;overflow:hidden;border-radius:4px';for(const [j,v] of [x,y].entries()){const part=el('div','');part.style.cssText='flex:'+v+';background:'+(j?'#ca8a04':'#0891b2');bar.append(part)}card.append(bar)}
  card.append(el('strong','Total croisé : '+fmt(x===null||y===null?null:x+y)));grid.append(card)
  }box.append(grid);
+ const comparison=el('section','','dash-section');comparison.append(el('h3','Comparaison des contextes de compétition'));
+ const table=el('table','','cross-mini'),head=el('tr','');for(const h of ['Contexte','Matchs domicile / extérieur','Buts croisés','Tirs croisés','Cadrés croisés','Corners croisés'])head.append(el('th',h));table.append(head);
+ for(const [scope,title] of [[g.competition,'Même compétition (prioritaire)'],['europe','Europe (ensemble)'],['national','Championnat national'],['all','Toutes compétitions']]){
+ const ms=['home','away'].map(side=>selectedHistory(g,side,{period:window,venue:place,competition:scope}));const tr=el('tr','');tr.append(el('td',title),el('td',ms.map(x=>x.length).join(' / ')));
+ for(const key of ['goals','total_shots','ShotsOnTarget','corners']){
+ const stats=ms.map((rows,j)=>[false,true].map(against=>CrossEngine.summarize(rows.map(m=>{const p=CrossEngine.pair(m,key,teamStats),own=m.home.id===g[['home','away'][j]].id?0:1;return p[against?1-own:own]}),0)));
+ const cross=(a,b)=>a.mean==null||b.mean==null?null:(a.mean+b.mean)/2;const x=cross(stats[0][0],stats[1][1]),y=cross(stats[1][0],stats[0][1]);tr.append(el('td',fmt(x)+' / '+fmt(y)+' · '+stats[0][0].n+'/'+stats[1][1].n+' ; '+stats[1][0].n+'/'+stats[0][1].n));
+ }table.append(tr)}
+ const scroll=el('div','');scroll.style.overflowX='auto';scroll.append(table);comparison.append(scroll,el('small','Chaque cellule : moyennes croisées domicile / extérieur, puis effectifs offensifs / adverses pour chaque équipe. Aucun mélange ni pondération.'));box.append(comparison);
  if(samples.some(ms=>ms.length<10))box.append(el('small','Attention : moins de 10 matchs dans au moins un historique.','notice'));
  const warnings=(data.all||[]).filter(x=>x.minN>=5&&x.strength>=75).map(x=>({x,y:(data.ucl||[]).find(y=>y.key===x.key&&y.side===x.side&&y.threshold===x.threshold)})).filter(({y})=>y&&y.minN>=5&&y.strength<75).sort((a,b)=>(b.x.strength-b.y.strength)-(a.x.strength-a.y.strength));
  for(const {x,y} of warnings.slice(0,3)){const line=el('small','⚠ '+(x.side==='total'?'Total':g[x.side].name)+' · '+x.label+' +'+fmt(x.threshold)+' : '+fmt(x.strength)+' % → '+fmt(y.strength)+' % en C1');line.style.color='#fbbf24';box.append(line)}
