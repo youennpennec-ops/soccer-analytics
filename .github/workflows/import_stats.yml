@@ -26,4 +26,5 @@ jobs:
           git add data/team_stats.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Update historical match statistics"
+          git pull --rebase origin main
           git push
