@@ -1,5 +1,5 @@
 const fs=require('node:fs');const vm=require('node:vm');const assert=require('node:assert/strict');
-const src=fs.readFileSync('js/app.js','utf8');const start=src.indexOf('const EUROPE_IDS='),end=src.indexOf('function renderSharedFilters(',start);
+const src=fs.readFileSync('js/app.js','utf8');const start=src.indexOf('const leagueAliases='),end=src.indexOf('function renderSharedFilters(',start);
 assert(start>=0&&end>start);const ctx={history:null,competition:'all',venue:'all',period:'10',nationalLeagueIds:new Set(['national']),statHalf:'All',Date,Number,Set,Math};vm.createContext(ctx);vm.runInContext(src.slice(start,end),ctx);
 const now=new Date('2026-12-09T12:00:00Z').getTime(),g={id:'upcoming',kickoff:'2026-12-09T20:00:00Z',home:{id:'A'},away:{id:'B'}};
 function m(id,team,comp,t,home=true,score='1 - 0'){return{id,competition:comp,kickoff:new Date(now-t*86400000).toISOString(),status:'finished',score,home:{id:home?team:'X'},away:{id:home?'X':team}}}
@@ -8,6 +8,9 @@ for(let i=1;i<=10;i++)input.push(m('a'+i,'B',i%2?'national':'l_0bfbkO',i,false))
 input.push(m('n1','A','national',.1,true),m('null','A','national',.2,true,null),m('pending','A','national',.2,true,''));
 ctx.history={games:input,competitions:{'l_0bfbkO':{name:'Champions League'},national:{name:'Ligue'}}};
 assert.equal(ctx.matchesCompetition({competition:'national'},'national'),true);
+assert.equal(ctx.matchesCompetition({competition:'l_3FJFUl'},'fr1'),true);
+assert.equal(ctx.matchesCompetition({competition:'fr1'},'national'),true);
+assert.equal(ctx.matchesCompetition({competition:'l_3FJFUl'},'en1'),false);
 assert.equal(ctx.matchesCompetition({competition:'l_0bfbkO'},'europe'),true);
 assert.equal(ctx.matchesCompetition({competition:'national'},'europe'),false);
 ctx.competition='national';ctx.venue='match';ctx.period='5';
