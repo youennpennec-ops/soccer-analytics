@@ -67,6 +67,9 @@ def main():
                 for v in obj.values(): yield from league_records(v)
         elif isinstance(obj,list):
             for v in obj: yield from league_records(v)
+    print("CATALOG ROOT:", list(catalog.keys()) if isinstance(catalog, dict) else type(catalog).__name__)
+    for league in league_records(catalog):
+        print("LEAGUE CATALOG:", json.dumps({k:v for k,v in league.items() if k not in ("image","image_url","logo","logo_url")}, ensure_ascii=False))
     competitions=dict(COMPETITIONS)
     for code,names in {"uel":{"europa league","uefa europa league"},"uecl":{"conference league","uefa conference league","uefa europa conference league"}}.items():
         candidates=[l for l in league_records(catalog) if str(l.get("name","")).strip().lower() in names and "2026/2027" in [str(v) for v in l.get("seasons",[])]]
