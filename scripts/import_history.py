@@ -49,6 +49,9 @@ def main():
         for m in records(raw):
             if m.get("status")!="finished": continue
             if not any((m.get(s+"_team") or {}).get("id") in clubs for s in ("home","away")): continue
+            if not m.get('date') or not m.get('time_utc'):
+                print('Skipped history missing kickoff:',lid,m.get('id'))
+                continue
             g=normalize(m,lid)
             g["season"]=selected
             if g["score"] is None: continue
