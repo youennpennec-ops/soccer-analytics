@@ -1,3 +1,5 @@
+const leagueAliases={"ucl":"l_0bfbkO","uel":"l_38d9HA","uecl":"l_2WZ2tt","fr1":"l_3FJFUl","fr2":"l_0275VP","en1":"l_4WFCIZ","en2":"l_4DWyTT","de1":"l_1Isor4","de2":"l_3hvsne","it1":"l_0ALvwF","it2":"l_0jy5yE","es1":"l_0ErfuF","es2":"l_3kyHLd","nl1":"l_4H43wr","pt1":"l_4QexZg","be1":"l_2L6d1F","at1":"l_3zsMpo","tr1":"l_0S1uaf","ch1":"l_4d6Bwl","gr1":"l_3xwVF2","sc1":"l_1LMdEO","dk1":"l_49Zmno","cz1":"l_0F4I4F","hr1":"l_2tFk9k","rs1":"l_2xBPKk"},leagueNames={"ucl":"Champions League","uel":"Europa League","uecl":"Conference League","fr1":"France · Ligue 1","fr2":"France · Ligue 2","en1":"Angleterre · Premier League","en2":"Angleterre · Championship","de1":"Allemagne · Bundesliga","de2":"Allemagne · 2. Bundesliga","it1":"Italie · Serie A","it2":"Italie · Serie B","es1":"Espagne · LaLiga","es2":"Espagne · LaLiga2","nl1":"Pays-Bas · Eredivisie","pt1":"Portugal · Liga Portugal","be1":"Belgique · Pro League","at1":"Autriche · Bundesliga","tr1":"Turquie · Süper Lig","ch1":"Suisse · Super League","gr1":"Grèce · Super League","sc1":"Écosse · Premiership","dk1":"Danemark · Superliga","cz1":"Tchéquie · 1. Liga","hr1":"Croatie · HNL","rs1":"Serbie · Super Liga"};
+const domesticCodes=Object.keys(leagueAliases).filter(k=>!['ucl','uel','uecl'].includes(k));
 // Filtres de référence partagés : compétition -> terrain -> période.
 const EUROPE_IDS=new Set(['ucl','l_0bfbkO']); // Identifiants effectivement importés.
 const CUP_IDS=new Set(); // Compléter au fur et à mesure des imports documentés.
@@ -5,7 +7,7 @@ const EUROPA_IDS=new Set(['uel','l_38d9HA']);
 const CONFERENCE_IDS=new Set(['uecl','l_2WZ2tt']);
 function competitionType(m){
  const id=typeof m==='string'?m:m.competition;
- if(nationalLeagueIds.has(id))return 'national';
+ if(domesticCodes.includes(id)||domesticCodes.some(k=>leagueAliases[k]===id)||nationalLeagueIds.has(id))return 'national';
  if(EUROPE_IDS.has(id))return 'ucl';
  if(EUROPA_IDS.has(id))return 'uel';
  if(CONFERENCE_IDS.has(id))return 'uecl';
@@ -19,6 +21,7 @@ function competitionType(m){
 }
 function matchesCompetition(m,scope){
  if(scope==='all')return true;
+ if(leagueAliases[scope])return m.competition===scope||m.competition===leagueAliases[scope];
  const t=competitionType(m);
  if(scope==='europe')return ['ucl','uel','uecl'].includes(t);
  if(scope==='national')return t==='national';
@@ -43,7 +46,7 @@ function renderSharedFilters(root,g){
  const bar=el('div','','history-controls shared-filters');
  for(const p of ['5','10','20','season']){const b=el('button',p==='season'?'Saison':'L'+p);b.setAttribute('aria-selected',String(period===p));b.onclick=()=>{period=p;render()};bar.append(b)}
  bar.append(select([['all','Global'],['match','Domicile / Extérieur']],venue,v=>venue=v,'Lieu des rencontres'));
- bar.append(select([['all','Toutes compétitions'],['national','Championnat national'],['cup','Coupe nationale'],['europe','Europe (toutes)'],['ucl','Champions League'],['uel','Europa League'],['uecl','Conference League']],competition,v=>competition=v,'Compétition'));
+ bar.append(select([['all','Toutes compétitions'],['national','Championnat national'],['cup','Coupe nationale'],['europe','Europe (toutes)'],['ucl','Champions League'],['uel','Europa League'],['uecl','Conference League'],...domesticCodes.map(k=>[k,leagueNames[k]])],competition,v=>competition=v,'Compétition'));
  root.append(bar);
  if(panel==='players'&&playerView==='load')root.append(el('small','Charge de jeu : période glissante 30 jours, indépendante du filtre L5/L10/L20.','notice'));
  if(panel==='impact'&&['radar','events','peers'].includes(impactView))root.append(el('small','Impact : analyse jusqu’à L20 pour certains indicateurs.','notice'));
@@ -56,7 +59,7 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 function logo(t){const img=document.createElement('img');img.alt='';if(t.logo&&/^https:\/\//.test(t.logo))img.src=t.logo;else img.hidden=true;img.onerror=()=>{img.hidden=true};return img}
 let calendarProfiles=new Map(),calendarProfileHistory=null,calendarProfileStats=null;
 function cachedCalendarProfile(g){if(calendarProfileHistory!==history||calendarProfileStats!==teamStats){calendarProfiles.clear();calendarProfileHistory=history;calendarProfileStats=teamStats}if(!calendarProfiles.has(g.id))calendarProfiles.set(g.id,calendarProfile(g));return calendarProfiles.get(g.id)}
-function visible(){const filter=$('profile-filter')?.value||'all';return games.filter(g=>($('league').value==='europe'?['ucl','uel','uecl'].includes(g.competition):g.competition===$('league').value)&&(!$('date').value||day(g.kickoff)===$('date').value)&&(filter==='all'||cachedCalendarProfile(g).labels.includes(filter)))}
+function visible(){const filter=$('profile-filter')?.value||'all';return games.filter(g=>($('league').value==='all'||($('league').value==='europe'?['ucl','uel','uecl'].includes(g.competition):$('league').value==='main'?domesticCodes.slice(0,10).includes(g.competition):$('league').value==='secondary'?domesticCodes.slice(10).includes(g.competition):g.competition===$('league').value))&&(!$('date').value||day(g.kickoff)===$('date').value)&&(filter==='all'||cachedCalendarProfile(g).labels.includes(filter)))}
 $('profile-filter').onchange=render;
 function save(){try{localStorage.setItem('soccer-selected',JSON.stringify([...selected]))}catch{}}
 $('toggle').onclick=()=>{const list=visible();const all=list.every(g=>selected.has(g.id));for(const g of list){if(all)selected.delete(g.id);else selected.add(g.id)}save();render()};
@@ -70,7 +73,7 @@ function render(){const list=visible(),chosen=list.filter(g=>selected.has(g.id))
 if(!g){$('cross-open').setAttribute('aria-selected',String(crossMode));$('tabs').hidden=crossMode;$('toggle').hidden=crossMode;if(crossMode){renderCrossDay();return}$('tabs').replaceChildren();$('analysis').replaceChildren();$('status').textContent=list.length+' rencontre(s) · '+chosen.length+' favorite(s)';$('toggle').disabled=!list.length;$('toggle').textContent=list.length&&chosen.length===list.length?'Tout décocher':'Tout cocher';
 for(const m of list){const card=el('div','','match');card.style.background='#172338';card.style.border='1px solid #35445c';card.style.borderRadius='8px';const head=el('div','','match-head');const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(m.id);check.setAttribute('aria-label','Favori '+m.home.name+' – '+m.away.name);check.onchange=()=>{if(check.checked)selected.add(m.id);else selected.delete(m.id);save();render()};head.append(el('span',new Date(m.kickoff).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'})),check);const b=el('button','','mini-teams');b.style.border='0';b.style.padding='0';b.style.width='100%';b.setAttribute('aria-label','Ouvrir '+m.home.name+' – '+m.away.name);for(const side of ['home','away']){const t=el('div','','mini-team');t.append(logo(m[side]),el('span',m[side].name));if(side==='away')b.append(el('span',m.score??'VS','mini-score'));b.append(t)}b.onclick=()=>openMatch(m.id);card.append(head,b);const profile=cachedCalendarProfile(m);const summary=el('small',profile.labels.filter(k=>!(k==='favorite'&&profile.labels.includes('strongfavorite'))).map(k=>calendarProfileNames[k]+(['favorite','strongfavorite'].includes(k)&&profile.favorite?' : '+profile.favorite:'')).join(' · '));summary.style.cssText='display:block;font-size:10px;text-align:center;margin-top:5px;color:'+(profile.labels.includes('insufficient')?'#facc15':'#94a3b8');card.append(summary);$('tabs').append(card)}return}
 const root=$('detail'),nav=el('div','','match-nav'),ret=el('button','← Retour aux rencontres');ret.onclick=back;nav.append(ret);const switcher=document.createElement('select');switcher.setAttribute('aria-label','Changer de rencontre');const options=games.filter(m=>m.id===g.id||day(m.kickoff)===day(g.kickoff)||selected.has(m.id));for(const m of options){const o=el('option',m.home.name+' – '+m.away.name);o.value=m.id;switcher.append(o)}switcher.value=g.id;switcher.onchange=()=>openMatch(switcher.value);nav.append(switcher);root.append(nav);
-const row=el('div','','teams');for(const side of ['home','away']){const t=el('div','','team');t.append(logo(g[side]),el('div',g[side].name));if(panel==='preview'){renderTeamAlerts(g[side],t);const ref=associationFor(g,side);if(ref)t.append(el('small',ref.name+' · UEFA #'+ref.rank));const ranks=standings(g),idx=ranks.findIndex(x=>x.id===g[side].id);if(idx>=0&&ranks[idx].p)t.append(el('small','Compétition : '+(idx+1)+'e · '+ranks[idx].pts+' pts (historique)'));}if(side==='away'){const center=el('div','','team');center.append(el('small',({ucl:'Champions League',uel:'Europa League',uecl:'Conference League'})[g.competition]||g.competition),el('div',g.score??new Date(g.kickoff).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}),'score'),el('small',day(g.kickoff)+' · '+({not_started:'À venir',finished:'Terminé'}[g.status]||g.status)));row.append(center)}row.append(t)}root.append(row);
+const row=el('div','','teams');for(const side of ['home','away']){const t=el('div','','team');t.append(logo(g[side]),el('div',g[side].name));if(panel==='preview'){renderTeamAlerts(g[side],t);const ref=associationFor(g,side);if(ref)t.append(el('small',ref.name+' · UEFA #'+ref.rank));const ranks=standings(g),idx=ranks.findIndex(x=>x.id===g[side].id);if(idx>=0&&ranks[idx].p)t.append(el('small','Compétition : '+(idx+1)+'e · '+ranks[idx].pts+' pts (historique)'));}if(side==='away'){const center=el('div','','team');center.append(el('small',leagueNames[g.competition]||g.competition),el('div',g.score??new Date(g.kickoff).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}),'score'),el('small',day(g.kickoff)+' · '+({not_started:'À venir',finished:'Terminé'}[g.status]||g.status)));row.append(center)}row.append(t)}root.append(row);
 const groups=[['Dashboard',[['preview','Vue générale']]],['Analyse match',[['matchanalysis','Résultats et buts'],['stats','Statistiques']]],['Équipes',[['form','Forme'],['standings','Classement'],['h2h','Confrontations']]],['Joueurs',[['players','Performances'],['lineups','Compositions'],['impact','Impact']]],['Cotes',[['odds','Cotes']]],['Suivi',[['backtest','Backtesting']]]];const current=groups.find(x=>x[1].some(y=>y[0]===panel))||groups[0];const tabs=el('div','','context-tabs refonte-main');for(const group of groups){const b=el('button',group[0]);b.setAttribute('aria-selected',String(group===current));b.onclick=()=>{panel=group[1][0][0];render()};tabs.append(b)}root.append(tabs);if(current[1].length>1){const sub=el('div','','context-tabs refonte-sub');for(const [id,label] of current[1]){const b=el('button',label);b.setAttribute('aria-selected',String(panel===id));b.onclick=()=>{panel=id;render()};sub.append(b)}root.append(sub)}renderSharedFilters(root,g);if(panel==='matchanalysis')renderMatchAnalysis(g);else if(panel==='form')renderHistory(g);else if(panel==='preview')renderPreview(g);else if(panel==='standings')renderStandings(g);else if(panel==='players')renderPlayers(g);else if(panel==='lineups')renderLineups(g);else if(panel==='impact')renderImpact(g);else if(panel==='h2h')renderH2H(g);else if(panel==='backtest')renderBacktest(g);else if(panel==='stats'){try{renderTeamStats(g)}catch(e){console.error(e);root.append(el('p','Erreur de rendu des statistiques : '+e.message,'notice'))}}else root.append(el('p','Module à venir — données non intégrées.','notice'))}
 function sample(id,g,side){return selectedHistory(g,side).map(m=>{const s=/^(\d+)\s*-\s*(\d+)$/.exec(m.score);return m.home.id===id?[+s[1],+s[2],m.away.name,m.kickoff]:[+s[2],+s[1],m.home.name,m.kickoff]})}
 function select(options,value,change,label){const s=document.createElement('select');s.setAttribute('aria-label',label);for(const [v,n] of options){const o=el('option',n);o.value=v;s.append(o)}s.value=value;s.onchange=()=>{change(s.value);render()};return s}
@@ -82,7 +85,7 @@ function renderMatchAnalysis(g){
  
  const tabs=el('div','','history-controls player-compact-controls');for(const [id,label] of [['summary','Synthèse'],['result','Résultats'],['goals','Buts'],['btts','BTTS / Défense']]){const b=el('button',label);b.setAttribute('aria-selected',String(matchAnalysisView===id));b.onclick=()=>{matchAnalysisView=id;render()};tabs.append(b)}root.append(tabs);
  const cut=Math.min(Date.parse(g.kickoff),Date.now());
- const matchLeague=g.competition==='ucl'?'l_0bfbkO':g.competition;
+ const matchLeague=leagueAliases[g.competition]||g.competition;
  function samples(side,scope){return selectedHistory(g,side,{competition:scope}).map(m=>{const s=/^(\d+)\s*-\s*(\d+)$/.exec(m.score);return m.home.id===g[side].id?[+s[1],+s[2]]:[+s[2],+s[1]]})}
  const scopes=[competition],data=Object.fromEntries(scopes.map(k=>[k,[samples('home',k),samples('away',k)]]));
  const compName=history.competitions[matchLeague]?.name||'Compétition du match';
@@ -339,7 +342,7 @@ function renderCrossStats(g,a,b,val,root){
  scroll.append(table);root.append(scroll,el('small','Croisé A = (production A + concédé B)/2 ; croisé B = (production B + concédé A)/2. Total = A + B. Description arithmétique, pas une probabilité ni une prévision. Données manquantes exclues.'));
 }
 function renderPreview(g){
- const root=$('detail'),rows=standings(g),cut=Math.min(Date.parse(g.kickoff),Date.now()),league=g.competition==='ucl'?'l_0bfbkO':g.competition;
+ const root=$('detail'),rows=standings(g),cut=Math.min(Date.parse(g.kickoff),Date.now()),league=leagueAliases[g.competition]||g.competition;
  const title=el('h2','Vue générale','history-title');root.append(title);if(history&&teamStats)root.append(crossMatchProfile(g,{period,venue,competition},{}));
  function link(label,p){const b=el('button',label);b.onclick=()=>{panel=p;render()};return b}
  function section(label,p){const box=el('section','','dash-section'),head=el('div','','dash-head');head.append(el('h3',label),link('Détails ›',p));box.append(head);root.append(box);return box}
@@ -360,7 +363,7 @@ let btWindow='10',btScope='europe';
 function renderBacktest(g){
  const root=$('detail');root.append(el('h2','Suivi & backtesting','history-title'));if(!history){root.append(el('p','Historique indisponible.'));return}
  const bar=el('div','','history-controls');bar.append(select([['5','L5'],['10','L10'],['20','L20']],btWindow,v=>btWindow=v,'Fenêtre'),select([['europe','Compétition du match'],['national','Championnat'],['all','Toutes compétitions']],btScope,v=>btScope=v,'Historique'));root.append(bar);
- const league=g.competition==='ucl'?'l_0bfbkO':g.competition,seen=new Set(),matches=history.games.filter(m=>{if(seen.has(m.id)||m.status!=='finished'||Date.parse(m.kickoff)>=Date.now()||!/^\d+\s*-\s*\d+$/.test(m.score||''))return false;seen.add(m.id);return true}).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
+ const league=leagueAliases[g.competition]||g.competition,seen=new Set(),matches=history.games.filter(m=>{if(seen.has(m.id)||m.status!=='finished'||Date.parse(m.kickoff)>=Date.now()||!/^\d+\s*-\s*\d+$/.test(m.score||''))return false;seen.add(m.id);return true}).sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff));
  const score=m=>m.score.split('-').map(Number),byTeam=new Map();const metrics=[['Total +1,5',(x,y)=>x+y>=2,(x,y)=>x+y>=2],['Total +2,5',(x,y)=>x+y>=3,(x,y)=>x+y>=3],['BTTS oui',(x,y)=>x>0&&y>0,(x,y)=>x>0&&y>0],['Domicile marque',(x,y)=>x>0,(x,y)=>y>0],['Extérieur marque',(x,y)=>y>0,(x,y)=>x>0],['Double chance 1X',(x,y)=>x>=y,(x,y)=>x<=y],['Double chance X2',(x,y)=>x<=y,(x,y)=>x>=y]];
  const totals=metrics.map(x=>({label:x[0],n:0,k:0}));const events=[];let evaluated=0,eligible=0;
  for(const m of matches){if(m.competition===league){eligible++;const samples=['home','away'].map(side=>(byTeam.get(m[side].id)||[]).filter(p=>Date.parse(p.kickoff)<Date.parse(m.kickoff)&&(btScope==='all'||(btScope==='national'?nationalLeagueIds.has(p.competition):p.competition===league))).slice(-Number(btWindow)).map(p=>{const s=score(p);return p.home.id===m[side].id?s:s.reverse()}));if(samples.every(s=>s.length>=5)){evaluated++;metrics.forEach(([label,h,a],i)=>{const rates=samples.map((s,j)=>s.filter(x=>(j?a:h)(...x)).length/s.length);if(rates.every(v=>v>=.75)){const ok=h(...score(m));totals[i].n++;totals[i].k+=Number(ok);events.push({m,label,ok,rates,n:samples.map(s=>s.length)})}})}}for(const side of ['home','away']){const id=m[side].id;if(!byTeam.has(id))byTeam.set(id,[]);byTeam.get(id).push(m)}}
@@ -417,7 +420,7 @@ fetch('data/uefa_associations.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 
 
 function standings(g){
  const cutoff=Math.min(Date.parse(g.kickoff),Date.now()),map=new Map(),seen=new Set();
- const aliases={ucl:'l_0bfbkO',uel:'l_38d9HA',uecl:'l_2WZ2tt'};
+ const aliases=leagueAliases;
  for(const m of [...games,...(history?.games||[])]){
  if(seen.has(m.id)||m.status!=='finished'||!(Date.parse(m.kickoff)<cutoff)||!(m.competition===g.competition||m.competition===aliases[g.competition]))continue;
  const score=/^(\d+)\s*-\s*(\d+)$/.exec(m.score||'');if(!score)continue;seen.add(m.id);
