@@ -58,6 +58,19 @@ def main():
             games[g["id"]]=g
             count+=1
         if count: covered[lid]={"name":l.get("name",lid),"matches":count,"season":selected}
+    aliases = {"ucl":"l_0bfbkO","uel":"l_38d9HA","uecl":"l_2WZ2tt","fr1":"l_3FJFUl","fr2":"l_0275VP","en1":"l_4WFCIZ","en2":"l_4DWyTT","de1":"l_1Isor4","de2":"l_3hvsne","it1":"l_0ALvwF","it2":"l_0jy5yE","es1":"l_0ErfuF","es2":"l_3kyHLd","nl1":"l_4H43wr","pt1":"l_4QexZg","be1":"l_2L6d1F","at1":"l_3zsMpo","tr1":"l_0S1uaf","ch1":"l_4d6Bwl","gr1":"l_3xwVF2","sc1":"l_1LMdEO","dk1":"l_49Zmno","cz1":"l_0F4I4F","hr1":"l_2tFk9k","rs1":"l_2xBPKk"}
+    added = 0
+    for g in calendar:
+        if g.get("status") != "finished" or not g.get("score") or g["competition"] not in aliases:
+            continue
+        if g["id"] not in games:
+            games[g["id"]] = dict(g, competition=aliases[g["competition"]], season=SEASON)
+            added += 1
+    print("Finished calendar matches added to history:", added)
+    for code, lid in aliases.items():
+        subset = [g for g in games.values() if g["competition"] == lid]
+        covered[lid] = {"name": catalog.get(lid, {}).get("name", code), "matches": len(subset), "season": SEASON}
+        print("History coverage:", code, len(subset))
     if not games: raise ValueError("No history records; inspect season schema")
     out={"season":SEASON,"calendar_season":CALENDAR_SEASON,"games":sorted(games.values(),key=lambda g:g["kickoff"]),"competitions":covered,"skipped":skipped}
     Path("data/history.json").write_text(json.dumps(out,ensure_ascii=False),encoding="utf-8")
