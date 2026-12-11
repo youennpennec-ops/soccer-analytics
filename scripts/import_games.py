@@ -75,32 +75,14 @@ def main():
         candidates=[l for l in league_records(catalog) if str(l.get("name","")).strip().lower() in names and "2026/2027" in [str(v) for v in l.get("seasons",[])]]
         if len(candidates)!=1: raise ValueError(f"{code}: expected one league, found {len(candidates)}")
         competitions[code]={"id":candidates[0]["id"],"season":"2026/2027"}
-    domestic = {
-        "fr1": ("France", {"ligue 1"}), "fr2": ("France", {"ligue 2"}),
-        "en1": ("England", {"premier league"}), "en2": ("England", {"championship", "efl championship"}),
-        "de1": ("Germany", {"bundesliga"}), "de2": ("Germany", {"2. bundesliga", "bundesliga 2"}),
-        "it1": ("Italy", {"serie a"}), "it2": ("Italy", {"serie b"}),
-        "es1": ("Spain", {"laliga", "la liga", "primera division"}), "es2": ("Spain", {"laliga 2", "la liga 2", "segunda division", "laliga hypermotion"}),
-        "nl1": ("Netherlands", {"eredivisie"}), "pt1": ("Portugal", {"primeira liga", "liga portugal"}),
-        "be1": ("Belgium", {"pro league", "first division a", "jupiler pro league"}),
-        "at1": ("Austria", {"bundesliga"}), "tr1": ("Turkey", {"süper lig", "super lig"}),
-        "ch1": ("Switzerland", {"super league"}), "gr1": ("Greece", {"super league", "super league 1"}),
-        "sc1": ("Scotland", {"premiership", "scottish premiership"}), "dk1": ("Denmark", {"superliga", "superligaen"}),
-        "cz1": ("Czech Republic", {"first league", "chance liga", "1. liga"}),
-        "hr1": ("Croatia", {"hnl", "1. hnl", "first league"}), "rs1": ("Serbia", {"super liga", "superliga"})
-    }
-    def country_name(l):
-        c = l.get("country") or l.get("country_name") or l.get("nation")
-        return str(c.get("name", "") if isinstance(c, dict) else c or "").strip().casefold()
-    for code, (country, names) in domestic.items():
-        candidates = [l for l in league_records(catalog)
-                      if str(l.get("name", "")).strip().casefold() in names
-                      and country_name(l) == country.casefold()
-                      and "2026/2027" in [str(v) for v in l.get("seasons", [])]]
-        if len(candidates) != 1:
-            print("Unresolved domestic league:", code, "candidates:", len(candidates))
-            continue
-        competitions[code] = {"id": candidates[0]["id"], "season": "2026/2027"}
+    domestic = {"fr1":"l_3FJFUl","fr2":"l_0275VP","en1":"l_4WFCIZ","en2":"l_4DWyTT","de1":"l_1Isor4","de2":"l_3hvsne","it1":"l_0ALvwF","it2":"l_0jy5yE","es1":"l_0ErfuF","es2":"l_3kyHLd","nl1":"l_4H43wr","pt1":"l_4QexZg","be1":"l_2L6d1F","at1":"l_3zsMpo","tr1":"l_0S1uaf","ch1":"l_4d6Bwl","gr1":"l_3xwVF2","sc1":"l_1LMdEO","dk1":"l_49Zmno","cz1":"l_0F4I4F","hr1":"l_2tFk9k","rs1":"l_2xBPKk"}
+    by_id = {l["id"]: l for l in league_records(catalog)}
+    for code, lid in domestic.items():
+        league = by_id.get(lid)
+        if not league or "2026/2027" not in league.get("seasons", []):
+            raise ValueError(f"Missing expected league or season: {code} {lid}")
+        competitions[code] = {"id": lid, "season": "2026/2027"}
+        print("Resolved:", code, league["name"], league.get("country_code"), lid)
     games={}
     previous=Path("data/games.json")
     if previous.exists():
@@ -110,7 +92,8 @@ def main():
         with urlopen(Request(url,headers={"X-API-KEY":key,"Accept":"application/json"}),timeout=45) as r:
             raw=json.load(r)
         matches=list(records(raw))
-        if not matches: raise SystemExit("No match records found")
+        if not matches: raise SystemExit("No match records found: "+code)
+        print("Calendar count:", code, len(matches))
         # Only field names and counts are logged; no raw provider data.
         print("Match schema:", sorted(matches[0].keys()))
         for field in ("home","away","home_team","away_team","homeTeam","awayTeam","score"):
