@@ -1,7 +1,7 @@
 /* Elo V1.0 — domestic league baseline, no home bonus. */
 (function(root){
 "use strict";
-const aliases={fr2:"l_0275VP",es2:"l_3kyHLd",en1:"l_4WFCIZ",fr1:"l_3FJFUl",de1:"l_1Isor4",de2:"l_3hvsne",it1:"l_0ALvwF",es1:"l_0ErfuF"};
+const aliases={"fr1":"l_3FJFUl","fr2":"l_0275VP","en1":"l_4WFCIZ","en2":"l_4DWyTT","de1":"l_1Isor4","de2":"l_3hvsne","it1":"l_0ALvwF","it2":"l_0jy5yE","es1":"l_0ErfuF","es2":"l_3kyHLd","nl1":"l_4H43wr","pt1":"l_4QexZg","be1":"l_2L6d1F","at1":"l_3zsMpo","tr1":"l_0S1uaf","ch1":"l_4d6Bwl","gr1":"l_3xwVF2","sc1":"l_1LMdEO","dk1":"l_49Zmno","cz1":"l_0F4I4F","hr1":"l_2tFk9k","rs1":"l_2xBPKk"};
 const leagues=new Set(Object.values(aliases));
 const canonical=c=>aliases[c]||c;
 const expected=(a,b)=>1/(1+10**((b-a)/400));
