@@ -99,9 +99,17 @@ def main():
         for field in ("home","away","home_team","away_team","homeTeam","awayTeam","score"):
             if isinstance(matches[0].get(field),dict):
                 print(field,"fields:",sorted(matches[0][field].keys()))
+        skipped = 0
         for m in matches:
+            if not isinstance(m.get("date"), str) or not m.get("date") or not isinstance(m.get("time_utc"), str) or not m.get("time_utc"):
+                print("Skipped missing kickoff:", code, m.get("id"), "date:", m.get("date"), "time:", m.get("time_utc"))
+                skipped += 1
+                continue
             g=normalize(m,code)
             games[g["id"]]=g
+        if skipped == len(matches):
+            raise ValueError("No valid kickoff records: "+code)
+        print("Accepted calendar:", code, len(matches)-skipped, "skipped:", skipped)
     out=Path("data/games.json")
     out.parent.mkdir(exist_ok=True)
     tmp=out.with_suffix(".tmp")
