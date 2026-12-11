@@ -72,7 +72,36 @@ def main():
         candidates=[l for l in league_records(catalog) if str(l.get("name","")).strip().lower() in names and "2026/2027" in [str(v) for v in l.get("seasons",[])]]
         if len(candidates)!=1: raise ValueError(f"{code}: expected one league, found {len(candidates)}")
         competitions[code]={"id":candidates[0]["id"],"season":"2026/2027"}
+    domestic = {
+        "fr1": ("France", {"ligue 1"}), "fr2": ("France", {"ligue 2"}),
+        "en1": ("England", {"premier league"}), "en2": ("England", {"championship", "efl championship"}),
+        "de1": ("Germany", {"bundesliga"}), "de2": ("Germany", {"2. bundesliga", "bundesliga 2"}),
+        "it1": ("Italy", {"serie a"}), "it2": ("Italy", {"serie b"}),
+        "es1": ("Spain", {"laliga", "la liga", "primera division"}), "es2": ("Spain", {"laliga 2", "la liga 2", "segunda division", "laliga hypermotion"}),
+        "nl1": ("Netherlands", {"eredivisie"}), "pt1": ("Portugal", {"primeira liga", "liga portugal"}),
+        "be1": ("Belgium", {"pro league", "first division a", "jupiler pro league"}),
+        "at1": ("Austria", {"bundesliga"}), "tr1": ("Turkey", {"süper lig", "super lig"}),
+        "ch1": ("Switzerland", {"super league"}), "gr1": ("Greece", {"super league", "super league 1"}),
+        "sc1": ("Scotland", {"premiership", "scottish premiership"}), "dk1": ("Denmark", {"superliga", "superligaen"}),
+        "cz1": ("Czech Republic", {"first league", "chance liga", "1. liga"}),
+        "hr1": ("Croatia", {"hnl", "1. hnl", "first league"}), "rs1": ("Serbia", {"super liga", "superliga"})
+    }
+    def country_name(l):
+        c = l.get("country") or l.get("country_name") or l.get("nation")
+        return str(c.get("name", "") if isinstance(c, dict) else c or "").strip().casefold()
+    for code, (country, names) in domestic.items():
+        candidates = [l for l in league_records(catalog)
+                      if str(l.get("name", "")).strip().casefold() in names
+                      and country_name(l) == country.casefold()
+                      and "2026/2027" in [str(v) for v in l.get("seasons", [])]]
+        if len(candidates) != 1:
+            print("Unresolved domestic league:", code, "candidates:", len(candidates))
+            continue
+        competitions[code] = {"id": candidates[0]["id"], "season": "2026/2027"}
     games={}
+    previous=Path("data/games.json")
+    if previous.exists():
+        games={g["id"]:g for g in json.loads(previous.read_text(encoding="utf-8"))["games"] if g["competition"] not in competitions}
     for code,c in competitions.items():
         url="https://api.pitchapi.dev/v1/leagues/"+c["id"]+"/matches?"+urlencode({"season":c["season"],"status":"all"})
         with urlopen(Request(url,headers={"X-API-KEY":key,"Accept":"application/json"}),timeout=45) as r:
