@@ -54,7 +54,8 @@ ALIASES = {
         "qpr": "queens park rangers"
     },
     "es1": {
-        "alaves": "deportivo alaves"
+        "alaves": "deportivo alaves",
+        "barcelone": "barcelona"
     },
     "es2": {
         "ceuta": "ad ceuta fc"
@@ -85,6 +86,15 @@ ALIASES = {
     "be1": {
         "courtrai": "kortrijk",
         "lommel united": "lommel"
+    },
+    "ucl": {
+        "barcelone": "barcelona",
+        "paris sg": "paris saint germain",
+        "rc lens": "lens",
+        "bayern munich": "bayern munchen",
+        "sporting portugal": "sporting cp",
+        "betis": "real betis",
+        "viking fk": "viking"
     }
 }
 MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
