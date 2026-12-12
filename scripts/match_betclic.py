@@ -75,6 +75,9 @@ def main():
         key = (c, team(g["home"]["name"], c), team(g["away"]["name"], c))
         index.setdefault(key, []).append(g)
     league_inventory = Counter((str(e.get("country", "")), str(e.get("league", ""))) for e in source["events"])
+    by_league = {}
+    for g in games:
+        by_league.setdefault(g["competition"], []).append(g)
     matched, rejected = {}, []
     counts = Counter()
     conflicts = set()
@@ -95,6 +98,14 @@ def main():
             rejected.append({"eventId": e["eventId"], "league": e.get("league"),
                              "country": e.get("country"), "home": e["home"], "away": e["away"],
                              "startTime": e["startTime"], "reason": reason})
+            if reason == "no_match":
+                nearby = [g for g in by_league.get(code, [])
+                          if abs((dt(g["kickoff"]) - dt(e["startTime"])).total_seconds()) <= 900]
+                rejected[-1]["nearby_fixtures"] = [
+                    {"id": g["id"], "home": g["home"]["name"],
+                     "away": g["away"]["name"], "kickoff": g["kickoff"]}
+                    for g in nearby]
+                rejected[-1]["diagnostic"] = "name_difference_or_other_fixture" if nearby else "no_nearby_fixture"
             continue
         g = candidates[0]
         gid = g["id"]
@@ -124,6 +135,9 @@ def main():
         tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         tmp.replace(path)
     print(json.dumps({k:v for k,v in report.items() if k != "unmatched"}, ensure_ascii=False))
+    for item in rejected:
+        if item.get("reason") == "no_match":
+            print("MATCH_DIAGNOSTIC", json.dumps(item, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()
