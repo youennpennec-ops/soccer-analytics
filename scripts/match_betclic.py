@@ -1,0 +1,112 @@
+"""Match prematch Betclic events to PitchAPI fixtures; local output only."""
+import json
+import re
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+from collections import Counter
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", str(s).casefold().replace("ı", "i"))
+    return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in s if not unicodedata.combining(c))))
+
+LEAGUES = {
+    "fr1": ("FR", ["Ligue 1", "France Ligue 1"]),
+    "fr2": ("FR", ["Ligue 2", "France Ligue 2"]),
+    "en1": ("GB", ["Premier League", "Angleterre Premier League"]),
+    "en2": ("GB", ["Championship", "Angleterre Championship"]),
+    "de1": ("DE", ["Bundesliga", "Allemagne Bundesliga"]),
+    "de2": ("DE", ["2 Bundesliga", "Bundesliga 2", "Allemagne Bundesliga 2"]),
+    "es1": ("ES", ["Liga", "La Liga", "Espagne Liga"]),
+    "es2": ("ES", ["Liga 2", "Segunda Division", "Espagne Liga 2"]),
+    "it1": ("IT", ["Serie A", "Italie Serie A"]),
+    "it2": ("IT", ["Serie B", "Italie Serie B"]),
+    "tr1": ("TR", ["Turquie Super Lig", "Super Lig"]),
+}
+ALIASES = {"tr1": {"bb erzurumspor": "erzurumspor fk"}}
+MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
+           "AWAY_OVER_UNDER", "BOTH_TEAMS_TO_SCORE", "SHOTS_OVER_UNDER",
+           "HOME_SHOTS_OVER_UNDER", "AWAY_SHOTS_OVER_UNDER",
+           "SHOTS_ON_TARGET_OVER_UNDER", "HOME_SHOTS_ON_TARGET_OVER_UNDER",
+           "AWAY_SHOTS_ON_TARGET_OVER_UNDER", "CORNERS"}
+
+def league(event):
+    name = norm(event.get("league", ""))
+    country = str(event.get("country", "")).upper()
+    if country in ("ENG", "UK"): country = "GB"
+    codes = [code for code, (c, names) in LEAGUES.items()
+             if c == country and name in {norm(n) for n in names}]
+    return codes[0] if len(codes) == 1 else None
+
+def team(name, code):
+    n = norm(name)
+    return ALIASES.get(code, {}).get(n, n)
+
+def dt(s):
+    value = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if value.tzinfo is None:
+        raise ValueError("Missing timezone")
+    return value
+
+def main():
+    games = json.loads((DATA / "games.json").read_text(encoding="utf-8"))["games"]
+    source = json.loads((DATA / "betclic_odds.json").read_text(encoding="utf-8"))
+    index = {}
+    for g in games:
+        c = g["competition"]
+        key = (c, team(g["home"]["name"], c), team(g["away"]["name"], c))
+        index.setdefault(key, []).append(g)
+    matched, rejected = {}, []
+    counts = Counter()
+    conflicts = set()
+    for e in source["events"]:
+        code = league(e)
+        reason = None
+        candidates = []
+        if not code:
+            reason = "unknown_league"
+        else:
+            key = (code, team(e["home"], code), team(e["away"], code))
+            candidates = [g for g in index.get(key, [])
+                          if abs((dt(g["kickoff"]) - dt(e["startTime"])).total_seconds()) <= 900]
+            if len(candidates) != 1:
+                reason = "ambiguous" if candidates else "no_match"
+        if reason:
+            counts[reason] += 1
+            rejected.append({"eventId": e["eventId"], "league": e.get("league"),
+                             "country": e.get("country"), "home": e["home"], "away": e["away"],
+                             "startTime": e["startTime"], "reason": reason})
+            continue
+        g = candidates[0]
+        gid = g["id"]
+        if gid in matched or gid in conflicts:
+            matched.pop(gid, None)
+            conflicts.add(gid)
+            counts["duplicate_fixture"] += 1
+            continue
+        if dt(e["capturedAt"]) >= min(dt(g["kickoff"]), dt(e["startTime"])):
+            counts["late_capture"] += 1
+            continue
+        markets = [m for m in e["markets"] if m.get("period") == "FULL_TIME"
+                   and m.get("category", m.get("canonicalMarket")) in MARKETS]
+        matched[gid] = {"eventId": e["eventId"], "capturedAt": e["capturedAt"],
+                        "kickoff": g["kickoff"], "competition": code, "markets": markets}
+    coverage = Counter()
+    for entry in matched.values():
+        for category in {m.get("category", m.get("canonicalMarket")) for m in entry["markets"]}:
+            coverage[category] += 1
+    report = {"received": len(source["events"]), "matched": len(matched),
+              "rejections": dict(counts), "coverage": dict(coverage), "unmatched": rejected}
+    for name, obj in [("betclic_matched.json", {"updated_at": source["updated_at"], "games": matched}),
+                      ("betclic_match_report.json", report)]:
+        path = DATA / name
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        tmp.replace(path)
+    print(json.dumps({k:v for k,v in report.items() if k != "unmatched"}, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()
