@@ -40,12 +40,58 @@ LEAGUES = {
     "uel": ("EU", ["Ligue Europa", "Europa League", "UEFA Europa League"]),
     "uecl": ("EU", ["Ligue Conference", "Conference League", "UEFA Conference League", "Ligue Conférence"]),
 }
-ALIASES = {"tr1": {"bb erzurumspor": "erzurumspor fk"}}
+ALIASES = {
+    "tr1": {
+        "bb erzurumspor": "erzurumspor fk"
+    },
+    "de2": {
+        "karlsruhe": "karlsruher sc",
+        "hanovre 96": "hannover 96",
+        "hertha berlin": "hertha bsc"
+    },
+    "en2": {
+        "stoke": "stoke city",
+        "qpr": "queens park rangers"
+    },
+    "es1": {
+        "alaves": "deportivo alaves"
+    },
+    "es2": {
+        "ceuta": "ad ceuta fc"
+    },
+    "fr2": {
+        "red star fc": "red star",
+        "pau fc": "pau",
+        "asse": "saint etienne"
+    },
+    "it2": {
+        "padoue": "padova",
+        "pise": "pisa",
+        "ac mantova": "mantova"
+    },
+    "cz1": {
+        "sk artis brno": "artis brno",
+        "fk pardubice": "pardubice"
+    },
+    "de1": {
+        "cologne": "1 fc koln",
+        "stuttgart": "vfb stuttgart",
+        "augsbourg": "augsburg",
+        "sc paderborn 07": "paderborn"
+    },
+    "en1": {
+        "leeds": "leeds united"
+    },
+    "be1": {
+        "courtrai": "kortrijk",
+        "lommel united": "lommel"
+    }
+}
 MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
            "AWAY_OVER_UNDER", "BOTH_TEAMS_TO_SCORE", "SHOTS_OVER_UNDER",
            "HOME_SHOTS_OVER_UNDER", "AWAY_SHOTS_OVER_UNDER",
            "SHOTS_ON_TARGET_OVER_UNDER", "HOME_SHOTS_ON_TARGET_OVER_UNDER",
-           "AWAY_SHOTS_ON_TARGET_OVER_UNDER", "CORNERS"}
+           "AWAY_SHOTS_ON_TARGET_OVER_UNDER"}
 
 def league(event):
     name = norm(event.get("league", ""))
