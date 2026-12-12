@@ -14,31 +14,31 @@ def norm(s):
     return " ".join(re.findall(r"[a-z0-9]+", "".join(c for c in s if not unicodedata.combining(c))))
 
 LEAGUES = {
-    "fr1": ("FR", ["Ligue 1", "France Ligue 1"]),
-    "fr2": ("FR", ["Ligue 2", "France Ligue 2"]),
-    "en1": ("GB", ["Premier League", "Angleterre Premier League"]),
-    "en2": ("GB", ["Championship", "Angleterre Championship"]),
+    "fr1": ("FR", ["Ligue 1", "France Ligue 1", "Ligue 1 McDonald’s®"]),
+    "fr2": ("FR", ["Ligue 2", "France Ligue 2", "Ligue 2 BKT®"]),
+    "en1": ("GB", ["Premier League", "Angleterre Premier League", "Angl. Premier League"]),
+    "en2": ("GB", ["Championship", "Angleterre Championship", "Angl. Championship"]),
     "de1": ("DE", ["Bundesliga", "Allemagne Bundesliga"]),
     "de2": ("DE", ["2 Bundesliga", "Bundesliga 2", "Allemagne Bundesliga 2"]),
-    "es1": ("ES", ["Liga", "La Liga", "Espagne Liga"]),
-    "es2": ("ES", ["Liga 2", "Segunda Division", "Espagne Liga 2"]),
+    "es1": ("ES", ["Liga", "La Liga", "Espagne Liga", "Espagne LaLiga"]),
+    "es2": ("ES", ["Liga 2", "Segunda Division", "Espagne Liga 2", "Espagne LaLiga 2"]),
     "it1": ("IT", ["Serie A", "Italie Serie A"]),
     "it2": ("IT", ["Serie B", "Italie Serie B"]),
     "tr1": ("TR", ["Turquie Super Lig", "Super Lig"]),
     "nl1": ("NL", ["Eredivisie", "Pays-Bas Eredivisie"]),
-    "pt1": ("PT", ["Primeira Liga", "Portugal Liga Portugal", "Portugal Liga"]),
-    "be1": ("BE", ["Pro League", "Belgique Pro League", "Belgique Jupiler Pro League"]),
+    "pt1": ("PT", ["Primeira Liga", "Portugal Liga Portugal", "Portugal Liga", "Liga Betclic"]),
+    "be1": ("BE", ["Pro League", "Belgique Pro League", "Belgique Jupiler Pro League", "Belgique Division 1A"]),
     "at1": ("AT", ["Autriche Bundesliga", "Bundesliga"]),
     "ch1": ("CH", ["Suisse Super League", "Super League"]),
-    "gr1": ("GR", ["Grece Super League", "Super League"]),
+    "gr1": ("GR", ["Grece Super League", "Super League", "Grèce Superleague"]),
     "sc1": ("GB", ["Ecosse Premiership", "Scottish Premiership"]),
     "dk1": ("DK", ["Danemark Superliga", "Superliga"]),
-    "cz1": ("CZ", ["Republique Tcheque Chance Liga", "Chance Liga"]),
-    "hr1": ("HR", ["Croatie HNL", "HNL"]),
+    "cz1": ("CZ", ["Republique Tcheque Chance Liga", "Chance Liga", "Rép. Tchèque Liga"]),
+    "hr1": ("HR", ["Croatie HNL", "HNL", "Croatie 1. HNL"]),
     "rs1": ("RS", ["Serbie Super Liga", "Super Liga"]),
     "ucl": ("EU", ["Ligue des Champions", "UEFA Champions League"]),
     "uel": ("EU", ["Ligue Europa", "Europa League", "UEFA Europa League"]),
-    "uecl": ("EU", ["Ligue Conference", "Conference League", "UEFA Conference League"]),
+    "uecl": ("EU", ["Ligue Conference", "Conference League", "UEFA Conference League", "Ligue Conférence"]),
 }
 ALIASES = {"tr1": {"bb erzurumspor": "erzurumspor fk"}}
 MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
@@ -50,7 +50,8 @@ MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
 def league(event):
     name = norm(event.get("league", ""))
     country = str(event.get("country", "")).upper()
-    if country in ("ENG", "UK"): country = "GB"
+    if country in ("ENG", "UK", "EN"): country = "GB"
+    if country == "ND" and name == norm("Écosse Premiership"): country = "GB"
     codes = [code for code, (c, names) in LEAGUES.items()
              if c == country and name in {norm(n) for n in names}]
     return codes[0] if len(codes) == 1 else None
