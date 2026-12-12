@@ -26,7 +26,7 @@ jobs:
           python-version: "3.12"
 
       - name: Check Python syntax
-        run: python -m py_compile scripts/import_betclic.py
+        run: python -m py_compile scripts/import_betclic.py scripts/match_betclic.py
 
       - name: Import Betclic odds
         env:
@@ -52,6 +52,32 @@ jobs:
           print("Categories:", data["categories"])
           print("File size:", path.stat().st_size, "bytes")
           PY
+
+      - name: Match Betclic odds to PitchAPI
+        run: python scripts/match_betclic.py
+
+      - name: Validate matching report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("data/betclic_matched.json").read_text())
+          report = json.loads(Path("data/betclic_match_report.json").read_text())
+          assert report["matched"] == len(data["games"])
+          print("Matched:", report["matched"], "/", report["received"])
+          print("Coverage:", report["coverage"])
+          print("Rejections:", report["rejections"])
+          PY
+
+      - name: Save matching results
+        uses: actions/upload-artifact@v4
+        with:
+          name: betclic-matched
+          path: |
+            data/betclic_matched.json
+            data/betclic_match_report.json
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Save imported data
         uses: actions/upload-artifact@v4
