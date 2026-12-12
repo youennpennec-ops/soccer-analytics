@@ -1,0 +1,62 @@
+
+name: Import Betclic Soccer Odds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-betclic
+  cancel-in-progress: false
+
+jobs:
+  import-odds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m py_compile scripts/import_betclic.py
+
+      - name: Import Betclic odds
+        env:
+          PULSESCORE_API_KEY: ${{ secrets.PULSESCORE_API_KEY }}
+        run: python scripts/import_betclic.py
+
+      - name: Validate imported data
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("data/betclic_odds.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+
+          assert data["event_count"] > 0
+          assert data["selection_count"] > 0
+          assert data["event_count"] == len(data["events"])
+
+          print("Events:", data["event_count"])
+          print("Selections:", data["selection_count"])
+          print("Pages:", data["pages"])
+          print("Categories:", data["categories"])
+          print("File size:", path.stat().st_size, "bytes")
+          PY
+
+      - name: Save imported data
+        uses: actions/upload-artifact@v4
+        with:
+          name: betclic-soccer-odds
+          path: data/betclic_odds.json
+          retention-days: 7
+          if-no-files-found: error
