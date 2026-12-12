@@ -95,6 +95,10 @@ ALIASES = {
         "sporting portugal": "sporting cp",
         "betis": "real betis",
         "viking fk": "viking"
+    },
+    "it1": {
+        "bologne": "bologna",
+        "milan ac": "milan"
     }
 }
 MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
