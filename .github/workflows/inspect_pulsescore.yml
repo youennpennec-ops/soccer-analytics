@@ -1,0 +1,63 @@
+name: Inspect PulseScore Soccer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect market schema
+        env:
+          PULSESCORE_API_KEY: ${{ secrets.PULSESCORE_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, gzip, urllib.request
+          from collections import Counter
+          key = os.environ.get("PULSESCORE_API_KEY")
+          if not key:
+              raise SystemExit("Missing PULSESCORE_API_KEY")
+          def get(page):
+              url = f"https://api.pulsescore.net/api/betclic/soccer/events?limit=30&page={page}"
+              req = urllib.request.Request(url, headers={"X-Secret":key,"Accept-Encoding":"gzip"})
+              with urllib.request.urlopen(req, timeout=40) as r:
+                  raw = r.read()
+                  if r.headers.get("Content-Encoding") == "gzip":
+                      raw = gzip.decompress(raw)
+                  return json.loads(raw)
+          def safe(v):
+              if isinstance(v, dict):
+                  return {k:safe(x) for k,x in v.items() if not any(t in k.lower() for t in ("secret","token","password","apikey","api_key","authorization"))}
+              if isinstance(v,list):
+                  return [safe(x) for x in v[:3]]
+              return v.replace(key,"[redacted]") if isinstance(v,str) else v
+          def show(label,v):
+              print(label, json.dumps(safe(v),ensure_ascii=False))
+          d = get(1)
+          show("Pagination", {k:v for k,v in d.items() if k!="events"})
+          events = d["events"]
+          if not events:
+              raise SystemExit("No events")
+          show("Event fields", list(events[0]))
+          show("Event example", {k:v for k,v in events[0].items() if k!="markets"})
+          markets = [m for e in events for m in e.get("markets",[])]
+          if not markets:
+              raise SystemExit("No markets")
+          print("Market field frequency:", Counter(k for m in markets for k in m))
+          print("Selection field frequency:", Counter(k for m in markets for s in m.get("selections",[]) for k in s))
+          for i,m in enumerate(markets[:8]):
+              show(f"Market example {i+1}",m)
+          for k in markets[0]:
+              if k=="selections" or any(t in k.lower() for t in ("secret","token","password","apikey","api_key","authorization")):
+                  continue
+              vals = Counter(str(m.get(k)) for m in markets if isinstance(m.get(k),(str,int,float)))
+              if vals:
+                  show("Field "+k, dict(vals.most_common(25)))
+          if d.get("hasNextPage"):
+              d2 = get(2)
+              show("Page 2 metadata",{k:v for k,v in d2.items() if k!="events"})
+              ids1 = {str(e.get("eventId")) for e in events if e.get("eventId") is not None}
+              ids2 = {str(e.get("eventId")) for e in d2.get("events",[]) if e.get("eventId") is not None}
+              print("Page 2 events:",len(d2.get("events",[])), "Overlapping event IDs:",len(ids1 & ids2))
+          PY
