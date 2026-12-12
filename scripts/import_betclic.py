@@ -1,5 +1,7 @@
 
 import os
+import time
+from urllib.error import HTTPError
 import json
 import gzip
 import math
@@ -29,20 +31,36 @@ def normalize(value):
 
 def fetch_page(page):
     url = f"{API_URL}?limit={LIMIT}&page={page}"
-
     request = Request(url, headers={
         "X-Secret": API_KEY,
         "Accept": "application/json",
         "Accept-Encoding": "gzip"
     })
 
-    with urlopen(request, timeout=60) as response:
-        body = response.read()
+    time.sleep(5)
 
-        if response.headers.get("Content-Encoding") == "gzip":
-            body = gzip.decompress(body)
-
-        return json.loads(body)
+    for attempt in range(5):
+        try:
+            with urlopen(request, timeout=60) as response:
+                body = response.read()
+                if response.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+                return json.loads(body)
+        except HTTPError as error:
+            if error.code != 429 or attempt == 4:
+                raise
+            retry_after = error.headers.get("Retry-After")
+            try:
+                delay = int(retry_after)
+            except (TypeError, ValueError):
+                delay = 60 * (attempt + 1)
+            delay = max(60, delay)
+            print(
+                f"Rate limit reached on page {page}. "
+                f"Waiting {delay} seconds.",
+                flush=True
+            )
+            time.sleep(delay)
 
 
 def market_category(market):
