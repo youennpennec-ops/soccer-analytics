@@ -25,6 +25,20 @@ LEAGUES = {
     "it1": ("IT", ["Serie A", "Italie Serie A"]),
     "it2": ("IT", ["Serie B", "Italie Serie B"]),
     "tr1": ("TR", ["Turquie Super Lig", "Super Lig"]),
+    "nl1": ("NL", ["Eredivisie", "Pays-Bas Eredivisie"]),
+    "pt1": ("PT", ["Primeira Liga", "Portugal Liga Portugal", "Portugal Liga"]),
+    "be1": ("BE", ["Pro League", "Belgique Pro League", "Belgique Jupiler Pro League"]),
+    "at1": ("AT", ["Autriche Bundesliga", "Bundesliga"]),
+    "ch1": ("CH", ["Suisse Super League", "Super League"]),
+    "gr1": ("GR", ["Grece Super League", "Super League"]),
+    "sc1": ("GB", ["Ecosse Premiership", "Scottish Premiership"]),
+    "dk1": ("DK", ["Danemark Superliga", "Superliga"]),
+    "cz1": ("CZ", ["Republique Tcheque Chance Liga", "Chance Liga"]),
+    "hr1": ("HR", ["Croatie HNL", "HNL"]),
+    "rs1": ("RS", ["Serbie Super Liga", "Super Liga"]),
+    "ucl": ("EU", ["Ligue des Champions", "UEFA Champions League"]),
+    "uel": ("EU", ["Ligue Europa", "Europa League", "UEFA Europa League"]),
+    "uecl": ("EU", ["Ligue Conference", "Conference League", "UEFA Conference League"]),
 }
 ALIASES = {"tr1": {"bb erzurumspor": "erzurumspor fk"}}
 MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
@@ -59,6 +73,7 @@ def main():
         c = g["competition"]
         key = (c, team(g["home"]["name"], c), team(g["away"]["name"], c))
         index.setdefault(key, []).append(g)
+    league_inventory = Counter((str(e.get("country", "")), str(e.get("league", ""))) for e in source["events"])
     matched, rejected = {}, []
     counts = Counter()
     conflicts = set()
@@ -99,7 +114,8 @@ def main():
         for category in {m.get("category", m.get("canonicalMarket")) for m in entry["markets"]}:
             coverage[category] += 1
     report = {"received": len(source["events"]), "matched": len(matched),
-              "rejections": dict(counts), "coverage": dict(coverage), "unmatched": rejected}
+              "rejections": dict(counts), "coverage": dict(coverage), "unmatched": rejected,
+              "league_inventory": [{"country": k[0], "league": k[1], "events": v} for k, v in league_inventory.most_common()]}
     for name, obj in [("betclic_matched.json", {"updated_at": source["updated_at"], "games": matched}),
                       ("betclic_match_report.json", report)]:
         path = DATA / name
