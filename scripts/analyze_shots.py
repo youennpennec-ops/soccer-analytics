@@ -1,5 +1,7 @@
 """Compare exact Betclic shots lines with pre-match team-stat samples."""
-import json, math
+import json, math, sys
+from zoneinfo import ZoneInfo
+from datetime import timedelta
 from datetime import datetime, timezone
 from pathlib import Path
 DATA=Path("data")
@@ -12,15 +14,21 @@ def num(x):
     except (TypeError, ValueError): return None
 def main():
     now=datetime.now(timezone.utc)
+    local=now.astimezone(ZoneInfo('Europe/Paris'))
+    arg=sys.argv[1] if len(sys.argv)>1 and sys.argv[1] else 'today'
+    target=(local.date()+timedelta(days=1)).isoformat() if arg=='tomorrow' else local.date().isoformat() if arg=='today' else datetime.fromisoformat(arg).date().isoformat()
     odds=read("betclic_display.json")["games"]
     games=read("games.json")["games"]
     hist={m["id"]:m for m in read("history.json")["games"] if m.get("status")=="finished" and dt(m["kickoff"])<now}
     stats=read("team_stats.json")["matches"]
     past=sorted(hist.values(),key=lambda m:dt(m["kickoff"]),reverse=True)
     records=[]
+    fixtures=[]
     for g in games:
         ko=dt(g["kickoff"])
-        if g["id"] not in odds or ko<=now or ko.date()!=now.date(): continue
+        if g["id"] not in odds or ko<=now or ko.astimezone(ZoneInfo('Europe/Paris')).date().isoformat()!=target: continue
+        if not any('SHOTS' in m['canonicalMarket'] for m in odds[g['id']]['markets']): continue
+        fixtures.append(g['id'])
         def rows(side, venue=None):
             tid=g[side]["id"]
             sample=[]
@@ -60,5 +68,6 @@ def main():
                 records.append({"match":g["home"]["name"]+" – "+g["away"]["name"],"id":g["id"],"market":cat,"line":line,"outcome":out,"odds":price,"samples":vals,"signal":round(100*score),"minimum":round(100*min(rates))})
     records.sort(key=lambda r:(r["minimum"],r["signal"]),reverse=True)
     print("SHOTS ANALYSIS: L10 H/A, L20 H/A, venue L10 H/A; historical frequencies not probabilities.")
-    for row in records[:35]:print("SHOT_RESULT",json.dumps(row,ensure_ascii=False))
+    print("SHOT_COUNTS",json.dumps({"target":target,"fixtures":len(fixtures),"eligible":len(records),"min75":sum(r["minimum"]>=75 for r in records),"min70":sum(r["minimum"]>=70 for r in records)}))
+    for row in records[:80]:print("SHOT_RESULT",json.dumps(row,ensure_ascii=False))
 if __name__=="__main__":main()

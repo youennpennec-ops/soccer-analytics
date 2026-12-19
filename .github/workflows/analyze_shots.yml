@@ -1,6 +1,12 @@
 name: Analyse historique des tirs Betclic
 on:
   workflow_dispatch:
+    inputs:
+      date:
+        description: 'Date Europe/Paris (YYYY-MM-DD, today, tomorrow)'
+        required: false
+        default: 'tomorrow'
+        type: string
   push:
     branches: [main]
     paths: ['scripts/analyze_shots.py', '.github/workflows/analyze_shots.yml']
@@ -12,4 +18,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/analyze_shots.py
+      - run: python3 scripts/analyze_shots.py "$TARGET_DATE"
+        env:
+          TARGET_DATE: ${{ inputs.date || 'tomorrow' }}
