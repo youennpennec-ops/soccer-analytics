@@ -482,6 +482,32 @@ function renderStandings(g){
   }catch(e){betclicSiteState='unavailable';console.warn('Betclic indisponible',e)}
   if(!active||panel==='odds')render();
  }
+ function betclicShotRows(g){
+  const read=(m,team)=>{
+   const d=teamStats?.matches?.[m.id],side=d?.home_team?.id===team?'home':d?.away_team?.id===team?'away':null;
+   if(!side)return null;
+   const items=d.periods?.find(p=>p.period==='All')?.groups?.flatMap(x=>x.items)||[];
+   const other=side==='home'?'away':'home',num=(k,s)=>{const v=items.find(i=>i.key===k)?.[s];return v!=null&&/^\s*\d+(?:\.\d+)?\s*$/.test(String(v))?Number(v):null};
+   return {shots:[num('total_shots',side),num('total_shots',other)],target:[num('ShotsOnTarget',side),num('ShotsOnTarget',other)]};
+  };
+  return Object.fromEntries(['home','away'].map(side=>[side,{
+   all:selectedHistory(g,side,{competition:'all',venue:'all',period:'20'}).map(m=>read(m,g[side].id)),
+   venue:selectedHistory(g,side,{competition:'all',venue:'match',period:'10'}).map(m=>read(m,g[side].id))
+  }]));
+ }
+ function betclicShotRate(rows,side,cat,line,outcome){
+  if(!Number.isFinite(line)||!['OVER','UNDER'].includes(outcome))return '—';
+  const values=rows.map(r=>{
+   if(!r)return null;
+   const pair=cat.includes('ON_TARGET')?r.target:r.shots;
+   if(cat.startsWith('HOME_'))return pair[side==='home'?0:1];
+   if(cat.startsWith('AWAY_'))return pair[side==='away'?0:1];
+   return pair.every(Number.isFinite)?pair[0]+pair[1]:null;
+  }).filter(Number.isFinite);
+  if(!values.length)return '—';
+  const hits=values.filter(v=>outcome==='OVER'?v>line:v<line).length,ties=values.filter(v=>v===line).length;
+  return hits+'/'+values.length+(ties?' ('+ties+' = seuil)':'');
+ }
  function renderBetclicSnapshot(g,root){
   const section=el('section','','pp-panel');
   section.append(el('h2','Cotes Betclic'));
@@ -501,24 +527,27 @@ function renderStandings(g){
    if(!Number.isFinite(capture)||!Number.isFinite(kickoff)||capture>=kickoff||capture>Date.now()+60000||Math.abs(Date.parse(entry.kickoff)-kickoff)>900000){status.textContent='Capture non valide ou horaire du match modifié.';return;}
    const old=Date.now()-capture>86400000||Date.now()>=kickoff;
    status.textContent='Capture : '+new Date(capture).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})+(old?' · Historique / à vérifier':' · Avant-match')+(entry===local?' · Import manuel':' · Import automatique');
-   const groups=new Map();
+   const groups=new Map(), shotRows=(entry.markets||[]).some(m=>m.canonicalMarket?.includes('SHOTS'))&&history&&teamStats?betclicShotRows(g):null;
    for(const m of entry.markets||[]){
     if(m.period!=='FULL_TIME')continue;
     const label=betclicLabels[m.canonicalMarket]||m.rawName||m.canonicalMarket||'Autre';
-    if(!groups.has(label))groups.set(label,[]);
+    if(!groups.has(label))groups.set(label,{rows:[],shots:m.canonicalMarket?.includes('SHOTS')});
     for(const s of m.selections||[]){
      const odds=Number(s.odds);if(!Number.isFinite(odds)||odds<=1)continue;
-     groups.get(label).push([s.rawName||s.canonicalOutcome||'—',s.line??m.line??'—',odds.toFixed(2),(100/odds).toFixed(1)+' %']);
+     const row=[s.rawName||s.canonicalOutcome||'—',s.line??m.line??'—',odds.toFixed(2),(100/odds).toFixed(1)+' %'];
+     if(groups.get(label).shots){const line=Number(s.line??m.line),get=(side,scope,n)=>shotRows?betclicShotRate(shotRows[side][scope].slice(0,n),side,m.canonicalMarket,line,s.canonicalOutcome):'—';
+      row.push(get('home','all',10)+' · '+get('home','all',20),get('away','all',10)+' · '+get('away','all',20),get('home','venue',10),get('away','venue',10));}
+     groups.get(label).rows.push(row);
     }
    }
-   for(const [label,rows] of groups){if(!rows.length)continue;
+   for(const [label,{rows,shots}] of groups){if(!rows.length)continue;
     const scroll=el('div','','player-scroll'),table=el('table','','history-table'),header=el('tr','');
-    for(const h of ['Sélection','Palier','Cote','Prob. implicite*'])header.append(el('th',h));table.append(header);
+    for(const h of ['Sélection','Palier','Cote','Prob. implicite*',...(shots?['Dom. L10 · L20','Ext. L10 · L20','Domicile L10','Extérieur L10']:[])])header.append(el('th',h));table.append(header);
     for(const row of rows){const tr=el('tr','');for(const v of row)tr.append(el('td',String(v)));table.append(tr)}
     output.append(el('h3',label));scroll.append(table);output.append(scroll);
    }
    if(!output.childNodes.length)output.append(el('p','Aucun marché disponible.','notice'));
-   else output.append(el('small','* 1 / cote, marge du bookmaker non retirée. Ce n’est pas une probabilité issue du modèle.'));
+   else output.append(el('small','* 1 / cote, marge du bookmaker non retirée. Ce n’est pas une probabilité issue du modèle. Tirs : passages stricts/nombre de matchs documentés, toutes compétitions, puis domicile/extérieur. Le seuil exact est indiqué séparément (remboursement éventuel selon le marché).'));
   }
   file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>100*1024*1024)throw Error('Fichier trop volumineux');const data=JSON.parse(await f.text());if(!data.games||typeof data.games!=='object'||Array.isArray(data.games))throw Error('Format non reconnu');betclicLocalSnapshot=data;draw();}catch(e){status.textContent='Import impossible : '+e.message;}};
   if(betclicSiteState==='idle'||Date.now()-betclicSiteChecked>=60000)loadBetclicSite();
