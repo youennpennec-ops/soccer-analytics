@@ -23,10 +23,11 @@
     root.replaceChildren(node('h2','Suivi de la méthode – Tirs et tirs cadrés'));
     const summary=node('div',undefined,'method-summary');
     const totals=summarize(spots);
-    for(const [label,value] of [['Sélections enregistrées',totals.total],['Gagnées',totals.won],['Perdues',totals.lost],['Réussite des spots joués et réglés',statsText(totals)],['En attente',totals.pending],['Journées suivies',new Set(spots.map(s=>s.date)).size]]) {
+    const played=summarize(spots.filter(s=>s.played===true));
+    for(const [label,value] of [['Sélections enregistrées',totals.total],['Résultats validés',totals.won],['Résultats non validés',totals.lost],['Réussite des sélections suivies',statsText(totals)],['Paris confirmés et réglés',statsText(played)],['En attente',totals.pending],['Journées suivies',new Set(spots.map(s=>s.date)).size]]) {
       const card=node('div',undefined,'method-stat');card.append(node('small',label),node('strong',String(value)));summary.append(card);
     }
-    root.append(summary,node('p','Ce bilan décrit uniquement les sélections enregistrées. Il ne valide pas à lui seul la méthode : les spots non joués ne sont pas inclus.', 'method-note'));
+    root.append(summary,node('p','Les résultats des sélections suivies incluent les observations sans pari confirmé. Le bilan des paris confirmés est distinct. Cet échantillon ne valide pas à lui seul la méthode.', 'method-note'));
     const markets=node('div',undefined,'method-summary');
     for(const market of [...new Set(spots.map(s=>s.market))]) {
       const v=summarize(spots.filter(s=>s.market===market));const card=node('div',undefined,'method-stat');card.append(node('small',market),node('strong',statsText(v)));markets.append(card);
@@ -43,13 +44,15 @@
       history.replaceChildren();
       for(const date of [...new Set(spots.map(s=>s.date))].filter(d=>filter.value==='all'||filter.value===d)){
         const daySpots=spots.filter(s=>s.date===date);const day=node('section',undefined,'method-day');
-        day.append(node('h3',dateLabel(date)+' · '+statsText(summarize(daySpots))+' gagnées'));
+        day.append(node('h3',dateLabel(date)+' · '+statsText(summarize(daySpots))+' validées'));
         const grid=node('div',undefined,'method-grid');
         for(const s of daySpots) {
           const article=node('article',undefined,'method-card');
           const header=node('div',undefined,'method-head');
           const status=node('span',({won:'✓ Gagné',lost:'✕ Perdu',pending:'… En attente',void:'Annulé'})[s.result]||'Non renseigné','method-status '+s.result);
+          if(s.played!==true) status.textContent=({won:'✓ Validé',lost:'✕ Non validé',pending:'… En attente',void:'Annulé'})[s.result]||'Non renseigné';
           header.append(node('strong',s.match),status);article.append(header,node('p',s.selection+' · Cote '+decimal(s.odds),'method-selection'));
+          article.append(node('small',s.played===true?'Pari confirmé':s.played===false?'Observation non jouée':'Pari non confirmé'));
           if(s.analysis) {
             const a=s.analysis;article.append(node('small','Signal avant-match : '+a.signal+'/100 · Fréquence minimale observée : '+a.minFrequency+' % (indicateurs historiques, pas des probabilités).'));
             const details=node('details');const sum=node('summary','Historique avant-match');details.append(sum);

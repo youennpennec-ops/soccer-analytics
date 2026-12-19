@@ -53,7 +53,8 @@
             ]
           }
         ]
-      }
+      },
+      "played": true
     },
     {
       "id": "2026-12-19-m_2u1yYO-away-sot-over-4.5",
@@ -104,6 +105,62 @@
             "venue": [
               7,
               7
+            ]
+          }
+        ]
+      },
+      "played": true
+    },
+    {
+      "id": "2026-12-19-m_1EKkEJ-home-sot-under-9.5",
+      "date": "2026-12-19",
+      "matchId": "m_1EKkEJ",
+      "match": "Barcelone – Real Sociedad",
+      "market": "Tirs cadrés d’une équipe",
+      "selection": "Barcelone : moins de 9,5 tirs cadrés",
+      "metric": "shots_on_target",
+      "scope": "home",
+      "direction": "under",
+      "threshold": 9.5,
+      "odds": 1.45,
+      "result": "won",
+      "played": null,
+      "resultSource": "Statistiques finales de la rencontre (capture fournie) — pari non confirmé",
+      "actualValue": 7,
+      "score": "3–0",
+      "analysis": {
+        "capturedAt": "2026-12-19T16:54:49.354119+00:00",
+        "signal": 88,
+        "minFrequency": 75,
+        "series": [
+          {
+            "label": "Barcelone — tirs cadrés produits",
+            "l10": [
+              8,
+              10
+            ],
+            "l20": [
+              15,
+              20
+            ],
+            "venue": [
+              10,
+              10
+            ]
+          },
+          {
+            "label": "Real Sociedad — tirs cadrés concédés",
+            "l10": [
+              10,
+              10
+            ],
+            "l20": [
+              19,
+              20
+            ],
+            "venue": [
+              8,
+              10
             ]
           }
         ]
