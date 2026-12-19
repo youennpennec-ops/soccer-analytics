@@ -466,36 +466,59 @@ function renderStandings(g){
  rows.forEach((r,i)=>{const tr=el('tr','');for(const v of [i+1,r.name,r.p,r.w,r.d,r.l,r.gf,r.ga,r.pts])tr.append(el('td',String(v)));table.append(tr)});root.append(table,el('small','Classement indicatif calculé sur les résultats disponibles avant le match.'));
 }
 
- // Read-only, locally supplied Betclic snapshot. No public odds redistribution.
- let betclicLocalSnapshot=null;
+ // Betclic product snapshot; no API credential or raw bookmaker feed in the browser.
+ let betclicLocalSnapshot=null,betclicSiteSnapshot=null,betclicSiteState='idle',betclicSiteChecked=0;
+ const betclicLabels={MATCH_RESULT:'Résultat 1N2',DOUBLE_CHANCE:'Double chance',OVER_UNDER:'Total de buts',BOTH_TEAMS_TO_SCORE:'Les deux équipes marquent',HOME_OVER_UNDER:'Buts domicile',AWAY_OVER_UNDER:'Buts extérieur'};
+ async function loadBetclicSite(){
+  if(betclicSiteState==='loading'||Date.now()-betclicSiteChecked<60000)return;
+  betclicSiteState='loading';betclicSiteChecked=Date.now();
+  try{
+   const r=await fetch('https://raw.githubusercontent.com/youennpennec-ops/soccer-analytics/main/data/betclic_display.json',{cache:'no-store'});
+   if(!r.ok)throw Error('HTTP '+r.status);
+   const v=await r.json();if(v.schema_version!==1||!v.games||typeof v.games!=='object'||Array.isArray(v.games))throw Error('Format non reconnu');
+   betclicSiteSnapshot=v;betclicSiteState='ready';
+  }catch(e){betclicSiteState='unavailable';console.warn('Betclic indisponible',e)}
+  if(panel==='odds'&&active)render();
+ }
  function renderBetclicSnapshot(g,root){
   const section=el('section','','pp-panel');
-  section.append(el('h2','Cotes Betclic — capture avant-match'));
-  section.append(el('p','Importer le fichier betclic_matched.json issu du workflow GitHub. Les données restent dans cette session.','notice'));
+  section.append(el('h2','Cotes Betclic'));
+  const info=el('p','Source : PulseScore · Cotes avant-match, non actualisées en direct.','notice');section.append(info);
+  const output=el('div',''),status=el('p','','notice'),refresh=el('button','Actualiser');
+  refresh.onclick=()=>{betclicSiteChecked=0;loadBetclicSite();status.textContent='Chargement…'};
+  const details=el('details',''),summary=el('summary','Importer une capture manuellement (secours)');
   const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.setAttribute('aria-label','Importer la capture Betclic');
-  const status=el('p','');const output=el('div','');section.append(file,status,output);root.append(section);
+  details.append(summary,file);
+  section.append(refresh,status,output,details);root.append(section);
   function draw(){
    output.replaceChildren();
-   const entry=betclicLocalSnapshot?.games?.[g.id];
-   if(!entry){output.append(el('p','Aucune capture disponible pour cette rencontre.','notice'));return;}
+   const local=betclicLocalSnapshot?.games?.[g.id],site=betclicSiteSnapshot?.games?.[g.id];
+   const entry=local&&(!site||Date.parse(local.capturedAt)>Date.parse(site.capturedAt))?local:site;
+   if(!entry){status.textContent=betclicSiteState==='loading'?'Chargement des cotes…':betclicSiteState==='unavailable'?'Capture automatique indisponible.':'Aucune cote associée à cette rencontre.';return;}
    const capture=Date.parse(entry.capturedAt),kickoff=Date.parse(g.kickoff);
-   if(!Number.isFinite(capture)||!Number.isFinite(kickoff)||capture>=kickoff){output.append(el('p','Capture non valide avant-match.','notice'));return;}
-   output.append(el('p','Capture : '+new Date(capture).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})+' · Cotes historiques, non actualisées en direct.'));
-   const scroll=el('div','','player-scroll'),table=el('table','','history-table'),header=el('tr','');
-   for(const label of ['Marché','Sélection','Palier','Cote'])header.append(el('th',label));table.append(header);
-   let count=0;
+   if(!Number.isFinite(capture)||!Number.isFinite(kickoff)||capture>=kickoff||capture>Date.now()+60000||Math.abs(Date.parse(entry.kickoff)-kickoff)>900000){status.textContent='Capture non valide ou horaire du match modifié.';return;}
+   const old=Date.now()-capture>86400000||Date.now()>=kickoff;
+   status.textContent='Capture : '+new Date(capture).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})+(old?' · Historique / à vérifier':' · Avant-match')+(entry===local?' · Import manuel':' · Import automatique');
+   const groups=new Map();
    for(const m of entry.markets||[]){
     if(m.period!=='FULL_TIME')continue;
+    const label=betclicLabels[m.canonicalMarket]||m.rawName||m.canonicalMarket||'Autre';
+    if(!groups.has(label))groups.set(label,[]);
     for(const s of m.selections||[]){
      const odds=Number(s.odds);if(!Number.isFinite(odds)||odds<=1)continue;
-     const tr=el('tr','');
-     for(const value of [m.rawName||m.canonicalMarket||'—',s.rawName||s.canonicalOutcome||'—',s.line??m.line??'—',odds.toFixed(2)])tr.append(el('td',String(value)));
-     table.append(tr);count++;
+     groups.get(label).push([s.rawName||s.canonicalOutcome||'—',s.line??m.line??'—',odds.toFixed(2),(100/odds).toFixed(1)+' %']);
     }
    }
-   if(!count){output.append(el('p','Aucun marché disponible.','notice'));return;}
-   scroll.append(table);output.append(scroll);
+   for(const [label,rows] of groups){if(!rows.length)continue;
+    const scroll=el('div','','player-scroll'),table=el('table','','history-table'),header=el('tr','');
+    for(const h of ['Sélection','Palier','Cote','Prob. implicite*'])header.append(el('th',h));table.append(header);
+    for(const row of rows){const tr=el('tr','');for(const v of row)tr.append(el('td',String(v)));table.append(tr)}
+    output.append(el('h3',label));scroll.append(table);output.append(scroll);
+   }
+   if(!output.childNodes.length)output.append(el('p','Aucun marché disponible.','notice'));
+   else output.append(el('small','* 1 / cote, marge du bookmaker non retirée. Ce n’est pas une probabilité issue du modèle.'));
   }
-  file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>100*1024*1024)throw Error('Fichier trop volumineux');const data=JSON.parse(await f.text());if(!data.games||typeof data.games!=='object'||Array.isArray(data.games))throw Error('Format non reconnu');betclicLocalSnapshot=data;status.textContent='Capture chargée dans cette session.';draw();}catch(e){status.textContent='Import impossible : '+e.message;}};
+  file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>100*1024*1024)throw Error('Fichier trop volumineux');const data=JSON.parse(await f.text());if(!data.games||typeof data.games!=='object'||Array.isArray(data.games))throw Error('Format non reconnu');betclicLocalSnapshot=data;draw();}catch(e){status.textContent='Import impossible : '+e.message;}};
+  if(betclicSiteState==='idle'||Date.now()-betclicSiteChecked>=60000)loadBetclicSite();
   draw();
  }

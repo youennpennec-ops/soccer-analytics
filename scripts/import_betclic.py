@@ -203,7 +203,7 @@ def main():
                 raise RuntimeError("Missing event ID")
 
             if event_id in seen:
-                raise RuntimeError("Duplicate event across pages")
+                continue
 
             seen.add(event_id)
 

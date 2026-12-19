@@ -7,7 +7,7 @@
     <li><strong>Gagné · Ararat-Armenia – NEC Nimègue / Hapoel Beer-Sheva – Juventus / Marseille – Celta Vigo</strong><br>Combiné · victoire NEC (1,46) + victoire Juventus (1,24) + Marseille handicap +1,5 (1,12) · trois sélections gagnées · Cote 2,027</li>
   </ul>
 </details></section>
-<small>Horaires Europe/Paris · Saison 2026/2027</small></main><script src="js/cross-engine.js?v=2.1.0"></script><script src="js/cross-ui.js?v=2.1.0"></script><script src="js/app.js?v=2.1.0"></script><script>function renderDominant(root){
+<small>Horaires Europe/Paris · Saison 2026/2027</small></main><script src="js/cross-engine.js?v=2.1.0"></script><script src="js/cross-ui.js?v=2.1.0"></script><script src="js/app.js?v=2.2.0"></script><script>function renderDominant(root){
  root.replaceChildren();root.append(el('h2','Équipes dominantes'));if(!history){root.append(el('p','Historique en cours de chargement ou indisponible.'));const retry=el('button','Actualiser');retry.onclick=()=>renderDominant(root);root.append(retry);return}
  const bar=el('div','');bar.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin:12px 0';function sel(items){const x=el('select','');for(const [v,t] of items){const o=el('option',t);o.value=v;x.append(o)}bar.append(x);return x}
  const league=sel([['all','Toutes les compétitions'],...Object.entries(leagueNames)]),range=sel([['1','Aujourd’hui'],['2','Demain'],['weekend','Week-end'],['7','7 prochains jours']]);const terrain=sel([['all','Tous terrains'],['home','Domicile'],['away','Extérieur']]);const category={value:'dominant'};const tabs=el('div','');tabs.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:12px 0';const out=el('div','');root.append(bar,tabs,out);
