@@ -165,6 +165,118 @@
           }
         ]
       }
+    },
+    {
+      "id": "2026-12-20-m_0gZON3-total-sot-under-11.5",
+      "date": "2026-12-20",
+      "matchId": "m_0gZON3",
+      "match": "St.Truiden – Kortrijk",
+      "market": "Tirs cadrés totaux du match",
+      "selection": "Moins de 11,5 tirs cadrés au total",
+      "metric": "shots_on_target",
+      "scope": "match",
+      "direction": "under",
+      "threshold": 11.5,
+      "odds": 1.38,
+      "result": "pending",
+      "played": null,
+      "resultSource": "Observation enregistrée avant-match — résultat à vérifier",
+      "actualValue": null,
+      "score": null,
+      "analysis": {
+        "capturedAt": "2026-12-19T16:54:49.354119+00:00",
+        "analyzedAt": "2026-12-19T22:13:37Z",
+        "signal": 93,
+        "minFrequency": 86,
+        "series": [
+          {
+            "label": "St.Truiden — total du match",
+            "l10": [
+              10,
+              10
+            ],
+            "l20": [
+              16,
+              18
+            ],
+            "venue": [
+              10,
+              10
+            ]
+          },
+          {
+            "label": "Kortrijk — total du match",
+            "l10": [
+              9,
+              10
+            ],
+            "l20": [
+              12,
+              13
+            ],
+            "venue": [
+              6,
+              7
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026-12-20-m_1RCfln-total-sot-over-7.5",
+      "date": "2026-12-20",
+      "matchId": "m_1RCfln",
+      "match": "Venezia – Monza",
+      "market": "Tirs cadrés totaux du match",
+      "selection": "Plus de 7,5 tirs cadrés au total",
+      "metric": "shots_on_target",
+      "scope": "match",
+      "direction": "over",
+      "threshold": 7.5,
+      "odds": 1.3,
+      "result": "pending",
+      "played": null,
+      "resultSource": "Observation enregistrée avant-match — résultat à vérifier",
+      "actualValue": null,
+      "score": null,
+      "analysis": {
+        "capturedAt": "2026-12-19T16:54:49.354119+00:00",
+        "analyzedAt": "2026-12-19T22:13:37Z",
+        "signal": 89,
+        "minFrequency": 79,
+        "series": [
+          {
+            "label": "Venezia — total du match",
+            "l10": [
+              8,
+              10
+            ],
+            "l20": [
+              11,
+              14
+            ],
+            "venue": [
+              7,
+              8
+            ]
+          },
+          {
+            "label": "Monza — total du match",
+            "l10": [
+              9,
+              10
+            ],
+            "l20": [
+              13,
+              14
+            ],
+            "venue": [
+              7,
+              7
+            ]
+          }
+        ]
+      }
     }
   ]
 }
