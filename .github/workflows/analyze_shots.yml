@@ -1,0 +1,15 @@
+name: Analyse historique des tirs Betclic
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/analyze_shots.py', '.github/workflows/analyze_shots.yml']
+permissions:
+  contents: read
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/analyze_shots.py
