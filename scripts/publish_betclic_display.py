@@ -59,6 +59,14 @@ def main():
     source = json.loads((DATA / "betclic_matched.json").read_text(encoding="utf-8"))
     data = build(source, datetime.now(timezone.utc))
     path = DATA / "betclic_display.json"
+    # Retain today's recent pre-match captures after kick-off, not stale upcoming quotes.
+    if path.exists():
+        previous = json.loads(path.read_text(encoding="utf-8"))
+        now = datetime.now(timezone.utc)
+        for gid, entry in previous.get("games", {}).items():
+            kickoff, capture = dt(entry["kickoff"]), dt(entry["capturedAt"])
+            if now - timedelta(hours=24) <= kickoff <= now and capture < kickoff:
+                data["games"].setdefault(gid, entry)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
     tmp.replace(path)

@@ -101,6 +101,176 @@ ALIASES = {
         "milan ac": "milan"
     }
 }
+# Verified Betclic / PitchAPI spelling variants from matching diagnostics.
+OBSERVED_ALIASES = {
+    "it1": {
+        "Côme": "Como",
+        "Naples": "Napoli",
+        "Inter Milan": "Inter",
+        "Parme": "Parma"
+    },
+    "hr1": {
+        "NK Slaven Belupo": "Slaven Koprivnica"
+    },
+    "ch1": {
+        "St Gall": "St. Gallen",
+        "Grasshopper Zurich": "Grasshopper",
+        "Lucerne": "Luzern",
+        "FC Bâle": "Basel",
+        "Zurich": "FC Zürich",
+        "Vaduz": "FC Vaduz",
+        "Servette Genève": "Servette",
+        "FC Thun": "Thun"
+    },
+    "be1": {
+        "Cercle Bruges": "Cercle Brugge",
+        "Royal Charleroi SC": "Sporting Charleroi",
+        "Sint-Truidense VV": "St.Truiden",
+        "Union Saint-Gilloise": "Union St.Gilloise",
+        "Club Bruges": "Club Brugge",
+        "La Gantoise": "Gent"
+    },
+    "en1": {
+        "Tottenham": "Tottenham Hotspur",
+        "Brighton": "Brighton & Hove Albion",
+        "Ipswich": "Ipswich Town",
+        "Bournemouth": "AFC Bournemouth",
+        "Hull": "Hull City",
+        "Newcastle": "Newcastle United",
+        "Coventry": "Coventry City"
+    },
+    "gr1": {
+        "Asteras Tripoli": "Asteras Tripolis",
+        "PAOK": "PAOK Thessaloniki",
+        "Kifisias AE": "Kifisia FC",
+        "Olympiakos": "Olympiacos",
+        "POT Iraklis": "Iraklis",
+        "AEK Athènes": "AEK Athens",
+        "Volos Nps": "NFC Volos"
+    },
+    "es2": {
+        "Cordoue": "Córdoba",
+        "Real Burgos CF": "Burgos CF",
+        "Gérone": "Girona",
+        "Albacete Balompie": "Albacete",
+        "Majorque": "Mallorca",
+        "Cadix": "Cádiz",
+        "CD Castellon": "Castellón",
+        "Grenade": "Granada",
+        "Club Deportivo Eldense": "Eldense"
+    },
+    "pt1": {
+        "Alverca Futebol": "Alverca",
+        "Casa Pia Atletico": "Casa Pia AC",
+        "Nacional Madère": "Nacional",
+        "Estrela": "Estrela da Amadora",
+        "Vitoria Guimaraes": "Vitória de Guimarães",
+        "Rio Ave FC": "Rio Ave",
+        "Sporting Braga": "Braga",
+        "Sporting Portugal": "Sporting CP",
+        "Estoril Praia": "Estoril"
+    },
+    "it2": {
+        "Modène": "Modena",
+        "Palerme": "Palermo"
+    },
+    "de2": {
+        "Magdebourg": "Magdeburg",
+        "Heidenheim": "FC Heidenheim"
+    },
+    "nl1": {
+        "Utrecht": "FC Utrecht",
+        "Heerenveen": "SC Heerenveen",
+        "NEC Nimègue": "NEC Nijmegen",
+        "ADO La Haye": "ADO Den Haag",
+        "Twente": "FC Twente",
+        "Cambuur Leeuwarden": "Cambuur",
+        "Groningen": "FC Groningen",
+        "Ajax Amsterdam": "Ajax",
+        "Zwolle": "PEC Zwolle",
+        "SBV Excelsior": "Excelsior",
+        "AZ": "AZ Alkmaar"
+    },
+    "tr1": {
+        "Corum Belediyespor": "Çorum FK",
+        "Gazisehir Gaziantep FK": "Gaziantep FK",
+        "Caykur Rizespor": "Rizespor"
+    },
+    "sc1": {
+        "Celtic Glasgow": "Celtic",
+        "Glasgow Rangers": "Rangers",
+        "FC Dundee": "Dundee FC",
+        "St Mirren": "St. Mirren"
+    },
+    "de1": {
+        "Fribourg": "Freiburg",
+        "Borussia M'gladbach": "Borussia Mönchengladbach",
+        "Mayence": "Mainz 05",
+        "Eintracht Francfort": "Eintracht Frankfurt",
+        "Bayern Munich": "Bayern München",
+        "Werder Brême": "Werder Bremen"
+    },
+    "es1": {
+        "Deportivo La Corogne": "Deportivo A Coruña",
+        "Athletic Bilbao": "Athletic Club",
+        "Betis": "Real Betis",
+        "Valence": "Valencia",
+        "Séville": "Sevilla"
+    },
+    "en2": {
+        "Bolton": "Bolton Wanderers",
+        "Cardiff": "Cardiff City",
+        "Blackburn": "Blackburn Rovers",
+        "Birmingham": "Birmingham City",
+        "Wolverhampton": "Wolverhampton Wanderers",
+        "Swansea": "Swansea City",
+        "West Ham": "West Ham United",
+        "Charlton": "Charlton Athletic",
+        "Lincoln": "Lincoln City",
+        "Derby": "Derby County"
+    },
+    "fr1": {
+        "AS Monaco": "Monaco",
+        "OGC Nice": "Nice",
+        "FC Lorient": "Lorient",
+        "AJ Auxerre": "Auxerre",
+        "Toulouse FC": "Toulouse",
+        "Angers SCO": "Angers",
+        "Havre AC": "Le Havre",
+        "RC Lens": "Lens",
+        "Paris SG": "Paris Saint-Germain"
+    },
+    "ucl": {
+        "AEK Athènes": "AEK Athens",
+        "Inter Milan": "Inter",
+        "LASK Linz": "LASK",
+        "Stuttgart": "VfB Stuttgart",
+        "Club Bruges": "Club Brugge",
+        "Naples": "Napoli",
+        "Côme": "Como"
+    },
+    "uel": {
+        "Union Saint-Gilloise": "Union St.Gilloise",
+        "Ferencvárosi TC": "Ferencváros",
+        "Jagiellonia Bialystok": "Jagiellonia Białystok",
+        "NEC Nimègue": "NEC Nijmegen",
+        "Olympiakos": "Olympiacos",
+        "FC Viktoria Plzen": "Viktoria Plzeň",
+        "Lillestrøm SK": "Lillestrøm",
+        "Bournemouth": "AFC Bournemouth",
+        "AZ": "AZ Alkmaar",
+        "Salzbourg": "Salzburg",
+        "Celtic Glasgow": "Celtic",
+        "Milan AC": "Milan",
+        "Omonia Nicosie": "Omonia Nicosia"
+    },
+    "dk1": {
+        "Odense BK": "OB"
+    }
+}
+for code, aliases in OBSERVED_ALIASES.items():
+    ALIASES.setdefault(code, {}).update({norm(k): norm(v) for k, v in aliases.items()})
+
 MARKETS = {"MATCH_RESULT", "DOUBLE_CHANCE", "OVER_UNDER", "HOME_OVER_UNDER",
            "AWAY_OVER_UNDER", "BOTH_TEAMS_TO_SCORE", "SHOTS_OVER_UNDER",
            "HOME_SHOTS_OVER_UNDER", "AWAY_SHOTS_OVER_UNDER",
