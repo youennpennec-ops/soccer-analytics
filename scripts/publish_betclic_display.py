@@ -10,6 +10,10 @@ TOTALS = {"OVER_UNDER": {0.5, 1.5, 2.5, 3.5, 4.5},
           "HOME_OVER_UNDER": {0.5, 1.5, 2.5},
           "AWAY_OVER_UNDER": {0.5, 1.5, 2.5}}
 
+SHOT_MARKETS = {"SHOTS_OVER_UNDER", "HOME_SHOTS_OVER_UNDER", "AWAY_SHOTS_OVER_UNDER",
+                "SHOTS_ON_TARGET_OVER_UNDER", "HOME_SHOTS_ON_TARGET_OVER_UNDER",
+                "AWAY_SHOTS_ON_TARGET_OVER_UNDER"}
+
 def dt(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
@@ -23,7 +27,7 @@ def build(source, now):
         seen = set()
         for market in entry["markets"]:
             category = market.get("canonicalMarket")
-            if market.get("period") != "FULL_TIME" or category not in MAIN | TOTALS.keys():
+            if market.get("period") != "FULL_TIME" or category not in MAIN | TOTALS.keys() | SHOT_MARKETS:
                 continue
             selections = []
             for sel in market.get("selections", []):
@@ -35,6 +39,13 @@ def build(source, now):
                     line = market.get("line")
                 if category in TOTALS:
                     if line not in TOTALS[category] or sel.get("canonicalOutcome") not in {"OVER", "UNDER"}:
+                        continue
+                elif category in SHOT_MARKETS:
+                    try:
+                        line = float(line)
+                    except (ValueError, TypeError):
+                        continue
+                    if not math.isfinite(line) or line <= 0 or line > 100 or not (line * 2).is_integer() or sel.get("canonicalOutcome") not in {"OVER", "UNDER"}:
                         continue
                 elif line not in (None, 0):
                     continue

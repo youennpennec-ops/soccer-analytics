@@ -470,7 +470,7 @@ function renderStandings(g){
  let betclicLocalSnapshot=null,betclicSiteSnapshot=null,betclicSiteState='idle',betclicSiteChecked=0,betclicOnly=false;
  function hasBetclicOdds(g){const e=betclicSiteSnapshot?.games?.[g.id];return !!(e&&Date.parse(e.capturedAt)<Date.parse(g.kickoff)&&Math.abs(Date.parse(e.kickoff)-Date.parse(g.kickoff))<=900000&&e.markets?.some(m=>m.selections?.length));}
  $('betclic-only').onclick=()=>{betclicOnly=!betclicOnly;render()};
- const betclicLabels={MATCH_RESULT:'Résultat 1N2',DOUBLE_CHANCE:'Double chance',OVER_UNDER:'Total de buts',BOTH_TEAMS_TO_SCORE:'Les deux équipes marquent',HOME_OVER_UNDER:'Buts domicile',AWAY_OVER_UNDER:'Buts extérieur'};
+ const betclicLabels={MATCH_RESULT:'Résultat 1N2',DOUBLE_CHANCE:'Double chance',OVER_UNDER:'Total de buts',BOTH_TEAMS_TO_SCORE:'Les deux équipes marquent',HOME_OVER_UNDER:'Buts domicile',AWAY_OVER_UNDER:'Buts extérieur',SHOTS_OVER_UNDER:'Total tirs',HOME_SHOTS_OVER_UNDER:'Tirs domicile',AWAY_SHOTS_OVER_UNDER:'Tirs extérieur',SHOTS_ON_TARGET_OVER_UNDER:'Total tirs cadrés',HOME_SHOTS_ON_TARGET_OVER_UNDER:'Tirs cadrés domicile',AWAY_SHOTS_ON_TARGET_OVER_UNDER:'Tirs cadrés extérieur'};
  async function loadBetclicSite(){
   if(betclicSiteState==='loading'||Date.now()-betclicSiteChecked<60000)return;
   betclicSiteState='loading';betclicSiteChecked=Date.now();
