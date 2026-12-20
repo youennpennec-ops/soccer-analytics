@@ -278,5 +278,35 @@
         ]
       }
     }
+  ],
+  "tickets": [
+    {
+      "id": "2026-12-20-1227-combine-bologne-paris-fc",
+      "date": "2026-12-20",
+      "type": "Combiné",
+      "odds": 1.7,
+      "result": "pending",
+      "source": "Ticket Betclic transmis",
+      "selections": [
+        {
+          "match": "Fiorentina – Bologne",
+          "matchId": "m_05d7pu",
+          "time": "12:30",
+          "selection": "Bologne : plus de 3,5 tirs cadrés",
+          "odds": 1.42,
+          "result": "pending",
+          "signal": 80,
+          "minFrequency": 71
+        },
+        {
+          "match": "Paris FC – Sochaux",
+          "matchId": null,
+          "time": "14:45",
+          "selection": "Victoire du Paris FC (temps réglementaire)",
+          "odds": 1.2,
+          "result": "pending"
+        }
+      ]
+    }
   ]
 }

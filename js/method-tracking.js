@@ -33,6 +33,16 @@
       const v=summarize(spots.filter(s=>s.market===market));const card=node('div',undefined,'method-stat');card.append(node('small',market),node('strong',statsText(v)));markets.append(card);
     }
     root.append(markets);
+    if(Array.isArray(data.tickets)&&data.tickets.length){
+      const section=node('section',undefined,'method-day');
+      section.append(node('h3','Tickets réellement joués — suivi distinct'),node('small','Ces tickets ne modifient pas le bilan des observations de la méthode.'));
+      for(const ticket of [...data.tickets].sort((a,b)=>b.date.localeCompare(a.date))){
+        const card=node('article',undefined,'method-card');
+        card.append(node('strong',dateLabel(ticket.date)+' · '+ticket.type+' · Cote '+decimal(ticket.odds)),node('p',({won:'Gagné',lost:'Perdu',pending:'En attente',void:'Annulé'})[ticket.result]||'Non renseigné'));
+        for(const s of ticket.selections||[]){card.append(node('p',s.time+' · '+s.match+' — '+s.selection+' · '+decimal(s.odds)));if(Number.isFinite(s.signal))card.append(node('small','Signal avant-match : '+s.signal+'/100 · Fréquence minimale : '+s.minFrequency+' %'));}
+        section.append(card);
+      }root.append(section);
+    }
     const tools=node('div',undefined,'method-controls');
     const filter=node('select');filter.setAttribute('aria-label','Filtrer les journées du suivi');
     for(const [value,label] of [['all','Toutes les journées'],...[...new Set(spots.map(s=>s.date))].map(d=>[d,dateLabel(d)])]) {
