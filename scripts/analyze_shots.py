@@ -17,6 +17,8 @@ def main():
     local=now.astimezone(ZoneInfo('Europe/Paris'))
     arg=sys.argv[1] if len(sys.argv)>1 and sys.argv[1] else 'today'
     target=(local.date()+timedelta(days=1)).isoformat() if arg=='tomorrow' else local.date().isoformat() if arg=='today' else datetime.fromisoformat(arg).date().isoformat()
+    min_price=float(sys.argv[2]) if len(sys.argv)>2 and sys.argv[2] else 1.30
+    max_price=float(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3] else 1.65
     odds=read("betclic_display.json")["games"]
     games=read("games.json")["games"]
     hist={m["id"]:m for m in read("history.json")["games"] if m.get("status")=="finished" and dt(m["kickoff"])<now}
@@ -50,7 +52,7 @@ def main():
             key="ShotsOnTarget" if "ON_TARGET" in cat else "total_shots"
             for sel in m["selections"]:
                 price=sel["odds"]; line=sel["line"]; out=sel["canonicalOutcome"]
-                if not 1.3<=price<=1.65 or out not in ("OVER","UNDER"):continue
+                if not min_price<=price<=max_price or out not in ("OVER","UNDER"):continue
                 def values(rs, side, n):
                     v=[]
                     for row in rs[:n]:
@@ -72,5 +74,5 @@ def main():
     records.sort(key=lambda r:(r["minimum"],r["signal"]),reverse=True)
     print("SHOTS ANALYSIS: L10 H/A, L20 H/A, venue L10 H/A; historical frequencies not probabilities.")
     print("SHOT_COUNTS",json.dumps({"target":target,"fixtures":len(fixtures),"eligible":len(records),"min75":sum(r["minimum"]>=75 for r in records),"min70":sum(r["minimum"]>=70 for r in records)}))
-    for row in records[:40]:print("SHOT_RESULT",json.dumps(row,ensure_ascii=False))
+    for row in records[:120]:print("SHOT_RESULT",json.dumps(row,ensure_ascii=False))
 if __name__=="__main__":main()

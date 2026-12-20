@@ -7,6 +7,14 @@ on:
         required: false
         default: 'today'
         type: string
+      min_odds:
+        description: 'Cote minimale'
+        default: '1.10'
+        type: string
+      max_odds:
+        description: 'Cote maximale'
+        default: '3.00'
+        type: string
   push:
     branches: [main]
     paths: ['scripts/analyze_shots.py', '.github/workflows/analyze_shots.yml']
@@ -18,6 +26,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/analyze_shots.py "$TARGET_DATE"
+      - run: python3 scripts/analyze_shots.py "$TARGET_DATE" "$MIN_ODDS" "$MAX_ODDS"
         env:
           TARGET_DATE: ${{ inputs.date || 'today' }}
+          MIN_ODDS: ${{ inputs.min_odds || '1.10' }}
+          MAX_ODDS: ${{ inputs.max_odds || '3.00' }}
