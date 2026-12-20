@@ -88,6 +88,10 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
 
+      - name: Analyze current-day shots with refreshed odds
+        continue-on-error: true
+        run: python scripts/analyze_shots.py today
+
       - name: Save matching quality report
         uses: actions/upload-artifact@v4
         with:

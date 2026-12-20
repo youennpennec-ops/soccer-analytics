@@ -51,7 +51,7 @@ def main():
             for sel in m["selections"]:
                 price=sel["odds"]; line=sel["line"]; out=sel["canonicalOutcome"]
                 if not 1.3<=price<=1.65 or out not in ("OVER","UNDER"):continue
-                def rate(rs, side, n):
+                def values(rs, side, n):
                     v=[]
                     for row in rs[:n]:
                         a,b=row[key]
@@ -59,15 +59,18 @@ def main():
                         elif cat.startswith("AWAY_"):x=b if side=="home" else a
                         else:x=a+b if a is not None and b is not None else None
                         if x is not None:v.append(x)
-                    return (sum(x>line if out=="OVER" else x<line for x in v),len(v))
+                    return v
                 h,a=samples["home"],samples["away"]
-                vals=[rate(h[0],"home",10),rate(a[0],"away",10),rate(h[0],"home",20),rate(a[0],"away",20),rate(h[1],"home",10),rate(a[1],"away",10)]
+                raw=[values(h[0],"home",10),values(a[0],"away",10),values(h[0],"home",20),values(a[0],"away",20),values(h[1],"home",10),values(a[1],"away",10)]
+                vals=[(sum(x>line if out=="OVER" else x<line for x in v),len(v)) for v in raw]
+                margins=[[x-line if out=="OVER" else line-x for x in v] for v in raw]
+                detail=[{"values":v,"mean":round(sum(v)/len(v),2) if v else None,"near":sum(0<x<=1 for x in ms),"mean_margin":round(sum(ms)/len(ms),2) if ms else None} for v,ms in zip(raw,margins)]
                 if min(n for _,n in vals)<5:continue
                 rates=[x/n for x,n in vals]
                 score=.3*(rates[0]+rates[1])/2+.3*(rates[2]+rates[3])/2+.4*(rates[4]+rates[5])/2
-                records.append({"match":g["home"]["name"]+" – "+g["away"]["name"],"id":g["id"],"market":cat,"line":line,"outcome":out,"odds":price,"samples":vals,"signal":round(100*score),"minimum":round(100*min(rates))})
+                records.append({"match":g["home"]["name"]+" – "+g["away"]["name"],"id":g["id"],"market":cat,"line":line,"outcome":out,"odds":price,"samples":vals,"signal":round(100*score),"minimum":round(100*min(rates)),"detail":detail})
     records.sort(key=lambda r:(r["minimum"],r["signal"]),reverse=True)
     print("SHOTS ANALYSIS: L10 H/A, L20 H/A, venue L10 H/A; historical frequencies not probabilities.")
     print("SHOT_COUNTS",json.dumps({"target":target,"fixtures":len(fixtures),"eligible":len(records),"min75":sum(r["minimum"]>=75 for r in records),"min70":sum(r["minimum"]>=70 for r in records)}))
-    for row in records[:80]:print("SHOT_RESULT",json.dumps(row,ensure_ascii=False))
+    for row in records[:40]:print("SHOT_RESULT",json.dumps(row,ensure_ascii=False))
 if __name__=="__main__":main()
