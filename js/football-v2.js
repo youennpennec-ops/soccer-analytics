@@ -46,7 +46,28 @@ function build(history,calendar,stats,cutoff){
  if(!enough)warnings.push("Historique ELO insuffisant");if(!xgOK)warnings.push("Couverture xG domicile/extérieur insuffisante");
  return {signals,warnings,home,away,coverage:{homeGames:H.ratedGames,awayGames:A.ratedGames,homeVenue:H.venue.n,awayVenue:A.venue.n,xgOK,goalsOK},indicators:{xTotal,gTotal,eloGap:m.eloGap},experimental:true};
  }
- return {sample,form,market,matchup,trends,uniqueGames:games.length};
+
+ function radar(fixture,quote,asOf){
+ const now=Date.parse(asOf),kick=Date.parse(fixture?.kickoff),captured=Date.parse(quote?.capturedAt);
+ if(!fixture?.home?.id||!fixture?.away?.id||!Number.isFinite(now)||now!==until||!(captured<=now&&now<kick))return [];
+ const h=fixture.home.id,a=fixture.away.id,t=trends(h,a),out=[];
+ const map={OVER_UNDER:["totalGoals","totalGoals"],HOME_OVER_UNDER:["gf","ga"],AWAY_OVER_UNDER:["ga","gf"],SHOTS_OVER_UNDER:["totalShots","totalShots"],HOME_SHOTS_OVER_UNDER:["shots","shotsAgainst"],AWAY_SHOTS_OVER_UNDER:["shotsAgainst","shots"],SHOTS_ON_TARGET_OVER_UNDER:["totalSot","totalSot"],HOME_SHOTS_ON_TARGET_OVER_UNDER:["sot","sotAgainst"],AWAY_SHOTS_ON_TARGET_OVER_UNDER:["sotAgainst","sot"]};
+ for(const m of quote.markets||[]){const keys=map[m.canonicalMarket];if(!keys||m.period!=="FULL_TIME")continue;
+ for(const s of m.selections||[]){if(!Number.isFinite(s.odds)||s.odds<1.5||!Number.isFinite(s.line)||s.line%1!==.5||!["OVER","UNDER"].includes(s.canonicalOutcome))continue;
+ const dir=s.canonicalOutcome.toLowerCase(),pair=(n,venue)=>[market(h,n,venue?"home":null,keys[0],s.line,dir),market(a,n,venue?"away":null,keys[1],s.line,dir)];
+ const l5=pair(5),l10=pair(10),l20=pair(20),venue=pair(10,true);
+ if(l10.some(x=>x.available<5))continue;
+ const rate=(p,n)=>p.reduce((sum,x)=>sum+(x.rate??0)*Math.min(1,x.available/n),0)/2;
+ const scale=keys[0].toLowerCase().includes("shots")?3:keys[0].toLowerCase().includes("sot")?1.5:1;
+ const margin=Math.min(...l10.map(x=>x.margin)),fragility=avg(l10.map(x=>x.wins?x.pile/x.wins:1));
+ const context=t.signals.some(x=>x.type==="match_ouvert")&&keys[0]==="totalGoals"?(dir==="over"?10:0):t.signals.some(x=>x.type==="match_ferme")&&keys[0]==="totalGoals"?(dir==="under"?10:0):0;
+ const parts={history:40*(.3*rate(l5,5)+.5*rate(l10,10)+.2*rate(l20,20)),venue:20*rate(venue,10),margin:20*Math.max(0,Math.min(1,margin/scale)),robustness:10*(1-fragility),context};
+ const score=Math.round(clamp(Object.values(parts).reduce((x,y)=>x+y,0)-Math.min(10,t.warnings.length*3)));
+ out.push({market:m.canonicalMarket,line:s.line,direction:dir,odds:s.odds,score,parts,l5,l10,l20,venue,margin,fragility,warnings:t.warnings,capturedAt:quote.capturedAt,experimental:true});
+ }}
+ return out.sort((a,b)=>b.score-a.score);
+ }
+ return {sample,form,market,matchup,trends,radar,uniqueGames:games.length};
 }
 const api={build};if(typeof module!=="undefined")module.exports=api;else root.FootballV2=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
