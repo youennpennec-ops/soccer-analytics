@@ -26,7 +26,27 @@ function build(history,calendar,stats,cutoff){
  function form(id,n,side){const r=sample(id,n,side),out={n:r.length};for(const k of ["points","gf","ga","xg","xgAgainst","shots","shotsAgainst","sot","sotAgainst","opponentElo"]){const v=r.map(x=>x[k]).filter(Number.isFinite);out[k]={mean:avg(v),n:v.length};}return out;}
  function market(id,n,side,key,line,direction="over"){if(!Number.isFinite(line)||!["over","under"].includes(direction))throw Error("invalid market");const r=sample(id,n,side),values=r.map(x=>key==="totalGoals"?x.gf+x.ga:key==="totalShots"||key==="totalSot"?(()=>{const k=key==="totalShots"?"shots":"sot";return Number.isFinite(x[k])&&Number.isFinite(x[k+"Against"])?x[k]+x[k+"Against"]:null})():x[key]).filter(Number.isFinite);const wins=values.filter(v=>direction==="over"?v>line:v<line),push=values.filter(v=>v===line).length;return {requested:n,matches:r.length,available:values.length,wins:wins.length,push,rate:values.length>push?wins.length/(values.length-push):null,mean:avg(values),margin:values.length?(direction==="over"?avg(values)-line:line-avg(values)):null,pile:wins.filter(v=>direction==="over"?v===Math.floor(line)+1:v===Math.ceil(line)-1).length,values};}
  function matchup(h,a){const hf=form(h,10,"home"),af=form(a,10,"away"),h5=form(h,5),a5=form(a,5),h10=form(h,10),a10=form(a,10);const blend=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)?(x+y)/2:null;const hg=blend(hf.gf.mean,af.ga.mean),ag=blend(af.gf.mean,hf.ga.mean);return {home:{elo:rating(h),ratedGames:(rows.get(h)||[]).length,form5:h5,form10:h10,form20:form(h,20),venue:hf},away:{elo:rating(a),ratedGames:(rows.get(a)||[]).length,form5:a5,form10:a10,form20:form(a,20),venue:af},eloGap:rating(h)-rating(a)+60,goalIndicators:{home:hg,away:ag,total:hg!==null&&ag!==null?hg+ag:null},shotIndicators:{home:blend(hf.shots.mean,af.shotsAgainst.mean),away:blend(af.shots.mean,hf.shotsAgainst.mean)},xgIndicators:{home:blend(hf.xg.mean,af.xgAgainst.mean),away:blend(af.xg.mean,hf.xgAgainst.mean)},h2h:sample(h,Infinity).filter(r=>r.opponent===a).slice(0,5),experimental:true};}
- return {sample,form,market,matchup,uniqueGames:games.length};
+
+ function trends(h,a){
+ const m=matchup(h,a),H=m.home,A=m.away;
+ const valid=(f,k)=>f[k].n>=3?f[k].mean:null;
+ const diff=(x,y)=>Number.isFinite(x)&&Number.isFinite(y)?x-y:null;
+ const team=t=>({points:diff(valid(t.form5,"points"),valid(t.form10,"points")),attack:diff(valid(t.form5,"xg"),valid(t.form10,"xg")),defence:diff(valid(t.form10,"xgAgainst"),valid(t.form5,"xgAgainst"))});
+ const home=team(H),away=team(A),signals=[],warnings=[];
+ const enough=H.ratedGames>=10&&A.ratedGames>=10;
+ const xh=m.xgIndicators.home,xa=m.xgIndicators.away;
+ const xgOK=[H.venue,A.venue].every(f=>f.xg.n>=5&&f.xgAgainst.n>=5);
+ const goalsOK=H.venue.n>=5&&A.venue.n>=5;
+ const xTotal=xgOK?xh+xa:null,gTotal=goalsOK?m.goalIndicators.total:null;
+ if(enough&&Math.abs(m.eloGap)>=75){const side=m.eloGap>0?"home":"away",other=side==="home"?"away":"home";const t=side==="home"?home:away;const f=side==="home"?H:A,o=other==="home"?H:A;
+ if(t.points!==null&&t.points<-.4)warnings.push("Favori ELO en baisse de résultats");
+ if(xgOK&&(side==="home"?xh-xa:xa-xh)>.25&&f.form5.points.mean>=o.form5.points.mean)signals.push({type:"domination",side});else warnings.push("Avantage ELO non confirmé par la forme ou les xG");
+ }else if(enough)signals.push({type:"rapport_de_force_proche"});
+ if(xTotal!==null&&gTotal!==null){if(xTotal>=3&&gTotal>=2.8)signals.push({type:"match_ouvert"});else if(xTotal<=2.2&&gTotal<=2.3)signals.push({type:"match_ferme"});else if(Math.abs(xTotal-gTotal)>.7)warnings.push("Buts et xG divergent");}
+ if(!enough)warnings.push("Historique ELO insuffisant");if(!xgOK)warnings.push("Couverture xG domicile/extérieur insuffisante");
+ return {signals,warnings,home,away,coverage:{homeGames:H.ratedGames,awayGames:A.ratedGames,homeVenue:H.venue.n,awayVenue:A.venue.n,xgOK,goalsOK},indicators:{xTotal,gTotal,eloGap:m.eloGap},experimental:true};
+ }
+ return {sample,form,market,matchup,trends,uniqueGames:games.length};
 }
 const api={build};if(typeof module!=="undefined")module.exports=api;else root.FootballV2=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
